@@ -1,0 +1,15 @@
+date,policy_event,macro_release
+2007-05-15,RRR (large banks),Retail sales
+2007-08-15,RRR (large banks),Industrial value added
+2011-01-20,RRR (large banks),Fixed-asset investment; PPI; Industrial value added; GDP; CPI; Retail sales
+2014-02-14,1-year LPR,PPI; CPI
+2017-12-14,7-day reverse repo; 1-year MLF,Fixed-asset investment; Retail sales; Industrial value added
+2018-04-17,1-year MLF,Retail sales; Industrial value added; Fixed-asset investment; GDP
+2019-09-16,RRR (large banks),Industrial value added; Fixed-asset investment; Retail sales
+2021-07-15,RRR (large banks),Fixed-asset investment; Retail sales; Industrial value added; GDP
+2021-12-15,RRR (large banks),Fixed-asset investment; Retail sales; Industrial value added
+2022-01-17,7-day reverse repo; 1-year MLF,Retail sales; Industrial value added; GDP; Fixed-asset investment
+2022-08-15,7-day reverse repo; 1-year MLF,Retail sales; Industrial value added; Fixed-asset investment
+2023-06-15,1-year MLF,Fixed-asset investment; Retail sales; Industrial value added
+2023-08-15,7-day reverse repo; 1-year MLF,Fixed-asset investment; Retail sales; Industrial value added
+2023-09-15,RRR (large banks),Fixed-asset investment; Retail sales; Industrial value added

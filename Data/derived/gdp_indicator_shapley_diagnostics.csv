@@ -1,0 +1,6 @@
+check,value
+subset_count,16.0
+full_model_total_absolute_deviation,172869.8436081749
+shapley_sum_minus_total_deviation,-2.9103830456733704e-11
+full_subset_vs_current_baseline_max_abs_diff,0.00033398276718799025
+quarterly_adding_up_max_abs_diff,8.731149137020111e-11
