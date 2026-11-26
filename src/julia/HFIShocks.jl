@@ -169,7 +169,8 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
             irf_68_lo=irf_68_lo, irf_68_hi=irf_68_hi,
             irf_90_lo=irf_90_lo, irf_90_hi=irf_90_hi,
             irf_draws=irf_draws,
-            F_stat=F_stat, valid_draws=valid_draws)
+            F_stat=F_stat, valid_draws=valid_draws,
+            B_post=B_post, V_post=V_post, Y_dep=Y_dep, X_var=X_var, z_aligned=z)
 end
 
 ##
@@ -197,6 +198,100 @@ function plot_irfs(res, title_suffix, color)
         plot_title="BVAR+IV-SVAR: +1 pp FR007 shock\n$(title_suffix)")
     display(fig)
     return fig
+end
+
+##
+# ============================================================
+# Sign-split IRF helper
+# ============================================================
+
+function generate_signsplit_irfs(B_post, V_post, Y_dep, X_var, z_instr,
+                                  pcol, gcol, n_loc, p_loc, H_loc,
+                                  vlabels, out_pos, out_neg; n_draws=2000)
+    U_post = Y_dep - X_var * B_post
+    k_loc  = size(X_var, 2)
+    A_post = get_lag_matrices(B_post, n_loc, p_loc)
+    C_post = compute_ma(A_post, n_loc, p_loc, H_loc)
+
+    function sign_block(mask, scale)
+        sum(mask) < 5 && return nothing
+        b_pt, F_s, _ = iv_identify(U_post[mask, :], z_instr[mask], pcol, gcol)
+        isnothing(b_pt) && return nothing
+        b_pt .*= scale
+        println(@sprintf("    sign-split: n=%d  F=%.2f  scale=%.0f", sum(mask), F_s, scale))
+        irf_pt = compute_irfs(C_post, b_pt, H_loc)
+
+        Random.seed!(42)
+        draws = zeros(n_draws, H_loc + 1, n_loc)
+        nv = 0
+        for _ in 1:n_draws
+            B_dr = zeros(k_loc, n_loc)
+            for j in 1:n_loc
+                C_cov = cholesky(Symmetric(V_post[j] + 1e-12 * I(k_loc)); check=false)
+                if !issuccess(C_cov)
+                    E     = eigen(Symmetric(V_post[j]))
+                    sqrtV = E.vectors * Diagonal(sqrt.(max.(E.values, 1e-12)))
+                    B_dr[:, j] = B_post[:, j] + sqrtV * randn(k_loc)
+                else
+                    B_dr[:, j] = B_post[:, j] + C_cov.L * randn(k_loc)
+                end
+            end
+            U_dr       = Y_dep - X_var * B_dr
+            b_dr, _, _ = iv_identify(U_dr[mask, :], z_instr[mask], pcol, gcol)
+            isnothing(b_dr) && continue
+            b_dr .*= scale
+            A_dr   = get_lag_matrices(B_dr, n_loc, p_loc)
+            C_dr   = compute_ma(A_dr, n_loc, p_loc, H_loc)
+            irf_dr = compute_irfs(C_dr, b_dr, H_loc)
+            any(abs.(irf_dr) .> 500) && continue
+            nv += 1
+            draws[nv, :, :] = irf_dr
+        end
+        draws = draws[1:max(nv, 1), :, :]
+        println(@sprintf("    valid draws: %d / %d", nv, n_draws))
+
+        med = zeros(H_loc+1, n_loc)
+        lo  = zeros(H_loc+1, n_loc)
+        hi  = zeros(H_loc+1, n_loc)
+        if nv > 1
+            for h in 0:H_loc, j in 1:n_loc
+                d = draws[:, h+1, j]
+                med[h+1, j] = quantile(d, 0.50)
+                lo[h+1, j]  = quantile(d, 0.16)
+                hi[h+1, j]  = quantile(d, 0.84)
+            end
+        end
+        return (irf_pt=irf_pt, med=med, lo=lo, hi=hi)
+    end
+
+    pos_res = sign_block(z_instr .> 0.0,  1.0)
+    neg_res = sign_block(z_instr .< 0.0, -1.0)
+    (isnothing(pos_res) || isnothing(neg_res)) && return
+
+    for (res, out_path, title_suf, clr) in [
+            (pos_res, out_pos, "Contractionary (+1 pp)", :darkblue),
+            (neg_res, out_neg, "Expansionary (sign-flipped)", :darkred)]
+        p_plots = []
+        for j in 1:n_loc
+            plt = plot(0:H_loc, res.med[:, j],
+                title=vlabels[j], label="Median",
+                xlabel="Months", ylabel="Response",
+                legend=:best, linewidth=2.5, color=clr)
+            plot!(plt, 0:H_loc, res.lo[:, j],
+                fillrange=res.hi[:, j], fillalpha=0.35,
+                fillcolor=clr, linealpha=0, label="68% CS")
+            hline!([0], color=:gray, linestyle=:dash, alpha=0.5, label="")
+            push!(p_plots, plt)
+        end
+        n_cols = 3
+        fig = plot(p_plots...,
+            layout=(ceil(Int, n_loc/n_cols), n_cols),
+            size=(380*n_cols, 300*ceil(Int, n_loc/n_cols)),
+            plot_title=title_suf)
+        display(fig)
+        savefig(fig, out_path)
+        println("  Saved: ", out_path)
+    end
 end
 
 ##
@@ -234,6 +329,15 @@ fig1 = plot_irfs(res_policy,        "HFI: any policy announcement ($(s.label))",
 fig2 = plot_irfs(res_policy_change, "HFI: rate change only ($(s.label))",         :darkred)
 savefig(fig1, joinpath(policy_irf_out_dir, "irf_hfi_shock_policy.png"))
 savefig(fig2, joinpath(rate_irf_out_dir, "irf_hfi_shock_policy_change.png"))
+
+println("\nGenerating HFI rate-change sign-split IRFs ($(s.label))...")
+generate_signsplit_irfs(
+    res_policy_change.B_post, res_policy_change.V_post,
+    res_policy_change.Y_dep, res_policy_change.X_var,
+    res_policy_change.z_aligned,
+    policy_col, gdp_col, n, p, H, var_labels,
+    joinpath(DIAG_DIR, "irf_hfi_ratechange_signsplit_contractionary.png"),
+    joinpath(DIAG_DIR, "irf_hfi_ratechange_signsplit_expansionary.png"))
 
 if !is_segment
     # Overlay comparison

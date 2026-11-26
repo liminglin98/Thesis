@@ -64,6 +64,101 @@ function print_policy_rule_summary(model, label)
 end
 
 ##
+# ── Sign-split IRF helper ─────────────────────────────────────────────────
+
+function generate_cmpi_signsplit_irfs(B_post, V_post, Y_dep, X_var, z_instr,
+                                       pcol, gcol, n_loc, p_loc, H_loc,
+                                       vlabels, out_pos, out_neg; n_draws=2000)
+    U_post = Y_dep - X_var * B_post
+    k_loc  = size(X_var, 2)
+    A_post = get_lag_matrices(B_post, n_loc, p_loc)
+    C_post = compute_ma(A_post, n_loc, p_loc, H_loc)
+
+    function sign_block(mask, scale)
+        sum(mask) < 5 && return nothing
+        b_pt, F_s, _ = iv_identify(U_post[mask, :], z_instr[mask], pcol, gcol)
+        isnothing(b_pt) && return nothing
+        b_pt .*= scale
+        println(@sprintf("    CMPI sign-split: n=%d  F=%.2f  scale=%.0f", sum(mask), F_s, scale))
+        irf_pt = compute_irfs(C_post, b_pt, H_loc)
+
+        Random.seed!(42)
+        draws = zeros(n_draws, H_loc + 1, n_loc)
+        nv = 0
+        for _ in 1:n_draws
+            B_dr = zeros(k_loc, n_loc)
+            for j in 1:n_loc
+                b_j_cov = V_post[j]
+                C_cov = cholesky(Symmetric(b_j_cov + 1e-12 * I(k_loc)); check=false)
+                if !issuccess(C_cov)
+                    E     = eigen(Symmetric(b_j_cov))
+                    vals  = max.(E.values, 1e-12)
+                    sqrtV = E.vectors * Diagonal(sqrt.(vals))
+                    B_dr[:, j] = B_post[:, j] + sqrtV * randn(k_loc)
+                else
+                    B_dr[:, j] = B_post[:, j] + C_cov.L * randn(k_loc)
+                end
+            end
+            U_dr       = Y_dep - X_var * B_dr
+            b_dr, _, _ = iv_identify(U_dr[mask, :], z_instr[mask], pcol, gcol)
+            isnothing(b_dr) && continue
+            b_dr .*= scale
+            A_dr   = get_lag_matrices(B_dr, n_loc, p_loc)
+            C_dr   = compute_ma(A_dr, n_loc, p_loc, H_loc)
+            irf_dr = compute_irfs(C_dr, b_dr, H_loc)
+            any(abs.(irf_dr) .> 500) && continue
+            nv += 1
+            draws[nv, :, :] = irf_dr
+        end
+        draws = draws[1:max(nv, 1), :, :]
+        println(@sprintf("    valid draws: %d / %d", nv, n_draws))
+
+        med = zeros(H_loc+1, n_loc)
+        lo  = zeros(H_loc+1, n_loc)
+        hi  = zeros(H_loc+1, n_loc)
+        if nv > 1
+            for h in 0:H_loc, j in 1:n_loc
+                d = draws[:, h+1, j]
+                med[h+1, j] = quantile(d, 0.50)
+                lo[h+1, j]  = quantile(d, 0.16)
+                hi[h+1, j]  = quantile(d, 0.84)
+            end
+        end
+        return (irf_pt=irf_pt, med=med, lo=lo, hi=hi)
+    end
+
+    pos_res = sign_block(z_instr .> 0.0,  1.0)
+    neg_res = sign_block(z_instr .< 0.0, -1.0)
+    (isnothing(pos_res) || isnothing(neg_res)) && return
+
+    for (res, out_path, title_suf, clr) in [
+            (pos_res, out_pos, "CMPI sign-split: Contractionary (+1 CMPI)", :darkblue),
+            (neg_res, out_neg, "CMPI sign-split: Expansionary (sign-flipped)", :darkred)]
+        p_plots = []
+        for j in 1:n_loc
+            plt = plot(0:H_loc, res.med[:, j],
+                title=vlabels[j], label="Median",
+                xlabel="Months", ylabel="Response",
+                legend=:best, linewidth=2.5, color=clr)
+            plot!(plt, 0:H_loc, res.lo[:, j],
+                fillrange=res.hi[:, j], fillalpha=0.35,
+                fillcolor=clr, linealpha=0, label="68% CS")
+            hline!([0], color=:gray, linestyle=:dash, alpha=0.5, label="")
+            push!(p_plots, plt)
+        end
+        n_cols = 3
+        n_rows = ceil(Int, n_loc / n_cols)
+        fig_ss = plot(p_plots...,
+            layout=(n_rows, n_cols),
+            size=(380*n_cols, 300*n_rows),
+            plot_title=title_suf)
+        display(fig_ss)
+        savefig(fig_ss, out_path)
+        println("  Saved: ", out_path)
+    end
+end
+
+##
 # ── Loop over sample periods ────────────────────────────────────────────────
 
 shock_samples = vcat(SAMPLES, SHOCK_SEGMENTS)
@@ -337,6 +432,14 @@ println("="^60)
 println(@sprintf("First-stage F-stat:          %.2f  %s", F_stat,
     F_stat < 10 ? "⚠ WEAK" : "✓ OK"))
 println(@sprintf("Valid posterior draws:        %d / %d", valid_draws, n_draws))
+
+# ── Sign-split IRFs ───────────────────────────────────────────────────────
+println("\nGenerating CMPI sign-split IRFs ($(s.label))...")
+generate_cmpi_signsplit_irfs(
+    B_post, V_post, Y_dep, X_var, z,
+    policy_col, gdp_col, n, p, H, var_labels,
+    joinpath(DIAG_DIR, cmpi_artifact_name("irf_bvar_iv_svar_signsplit_contractionary.png")),
+    joinpath(DIAG_DIR, cmpi_artifact_name("irf_bvar_iv_svar_signsplit_expansionary.png")))
 
 # Save
 serialize(joinpath(INTER_DIR, NARRATIVE_RESULTS_FILE), Dict(

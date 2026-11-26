@@ -187,8 +187,8 @@ def load_targets(romer_df):
     return romer_df
 
 
-def load_cmpi_monthly(start_date=None, end_date=None):
-    """Build monthly CMPI as the average trend deviation of policy instruments."""
+def build_cmpi_monthly_panel(start_date=None, end_date=None):
+    """Build the full monthly CMPI instrument panel plus the aggregate index."""
     cmfile = RAW_DIR / "CMPI.xlsx"
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="Workbook contains no default style*")
@@ -263,6 +263,12 @@ def load_cmpi_monthly(start_date=None, end_date=None):
     cmpi_df["cmpi_n_indicators"] = cmpi_df[standardized_cols].notna().sum(axis=1)
     cmpi_df["date"] = cmpi_df["month"].dt.to_timestamp()
 
+    return cmpi_df.drop(columns=["month"])
+
+
+def load_cmpi_monthly(start_date=None, end_date=None):
+    """Build monthly CMPI as the average trend deviation of policy instruments."""
+    cmpi_df = build_cmpi_monthly_panel(start_date, end_date)
     return cmpi_df[["date", "cmpi", "cmpi_n_indicators"]]
 
 
@@ -326,13 +332,32 @@ def main():
     # Load gdp_monthly_df from upstream
     gdp_monthly_df = pd.read_csv(DERIVED_DIR / "gdp_monthly_df.csv", parse_dates=["date"])
 
+    gdp_monthly_df["gov_spend_yoy"] = gdp_monthly_df["gov_spend_current"].pct_change(12) * 100
+    gdp_monthly_df["fai_yoy"] = gdp_monthly_df["proxy_fai"].pct_change(12) * 100
+    gdp_monthly_df["consumption_yoy"] = gdp_monthly_df["current consumption"].pct_change(12) * 100
+
+    # Load export/import YoY growth rates from NBS raw data
+    trade_raw = pd.read_csv(
+        RAW_DIR / "Export-Import.csv", encoding="gbk", sep=",", header=2, index_col=0, engine="python"
+    )
+    export_yoy_df = trade_raw.iloc[[5], :].copy().T.rename_axis("date").reset_index()
+    export_yoy_df["date"] = pd.to_datetime(export_yoy_df["date"], format="%Y年%m月", errors="coerce")
+    export_yoy_df.columns = ["date", "export_yoy"]
+    export_yoy_df["export_yoy"] = pd.to_numeric(export_yoy_df["export_yoy"], errors="coerce")
+
+    import_yoy_df = trade_raw.iloc[[9], :].copy().T.rename_axis("date").reset_index()
+    import_yoy_df["date"] = pd.to_datetime(import_yoy_df["date"], format="%Y年%m月", errors="coerce")
+    import_yoy_df.columns = ["date", "import_yoy"]
+    import_yoy_df["import_yoy"] = pd.to_numeric(import_yoy_df["import_yoy"], errors="coerce")
+
     full_repo_df = load_fr007_monthly()
     omo_df = load_official_rates()
     cpr_df = load_central_parity()
     ip_df = load_industrial_output()
     sample_start = gdp_monthly_df["date"].min()
     sample_end = gdp_monthly_df["date"].max()
-    cmpi_df = load_cmpi_monthly(sample_start, sample_end)
+    cmpi_panel_df = build_cmpi_monthly_panel(sample_start, sample_end)
+    cmpi_df = cmpi_panel_df[["date", "cmpi", "cmpi_n_indicators"]]
     neer_df = pd.read_csv(
         RAW_DIR / "RBCNBIS_PC1.csv", encoding="gbk", sep=",", header=0, index_col=0, engine="python"
     )
@@ -342,7 +367,9 @@ def main():
     romer_df = reduce(
         lambda left, right: pd.merge(left, right, on="date", how="outer"),
         [
-            gdp_monthly_df[["date", "realgdp_monthly_yoy", "cpi", "CNYUSDSpot", "trade balance", "current consumption"]],
+            gdp_monthly_df[["date", "realgdp_monthly_yoy", "cpi", "CNYUSDSpot", "trade balance", "current consumption", "gov_spend_yoy", "fai_yoy", "consumption_yoy"]],
+            export_yoy_df[["date", "export_yoy"]],
+            import_yoy_df[["date", "import_yoy"]],
             full_repo_df[["date", "FR007"]],
             omo_df[["date", "omo7d"]],
             cpr_df[["date", "CNYUSDCPR"]],
@@ -356,6 +383,10 @@ def main():
     out_path = DERIVED_DIR / "romer_china_data_cmpi.csv"
     romer_df.to_csv(out_path, index=False)
     print(f"Saved: {out_path}")
+
+    cmpi_panel_out_path = DERIVED_DIR / "cmpi_monthly_panel.csv"
+    cmpi_panel_df.to_csv(cmpi_panel_out_path, index=False)
+    print(f"Saved: {cmpi_panel_out_path}")
 
     save_cmpi_vs_fr007_plot(romer_df)
     return romer_df

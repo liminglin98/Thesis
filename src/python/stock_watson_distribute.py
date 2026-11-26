@@ -339,7 +339,19 @@ def _seasonal_adjust_quarterly(Q: np.ndarray, n_q: int) -> np.ndarray:
     return Q / seasonal_factors[q_idx]
 
 
-def prepare_and_run(df: pd.DataFrame, break_year: int = None) -> pd.DataFrame:
+DEFAULT_INDICATOR_COLS = [
+    "current consumption",
+    "proxy_fai",
+    "gov_spend_current",
+    "trade balance",
+]
+
+
+def prepare_and_run(
+    df: pd.DataFrame,
+    break_year: int = None,
+    indicator_cols: list[str] | None = None,
+) -> pd.DataFrame:
     """
     Takes your gdp_monthly_df, aligns quarterly GDP with monthly indicators,
     and runs the Stock-Watson distribution.
@@ -361,7 +373,8 @@ def prepare_and_run(df: pd.DataFrame, break_year: int = None) -> pd.DataFrame:
     df["date"] = pd.to_datetime(df["date"])
     df = df.sort_values("date").reset_index(drop=True)
 
-    indicator_cols = ["current consumption", "proxy_fai", "gov_spend_current", "trade balance"]
+    if indicator_cols is None:
+        indicator_cols = DEFAULT_INDICATOR_COLS.copy()
 
     # Ensure numeric
     for c in indicator_cols:

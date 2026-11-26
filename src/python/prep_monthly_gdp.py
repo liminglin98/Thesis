@@ -6,10 +6,13 @@ Cells 0–40 of the original Data_Monthly notebook.
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import gc
+from itertools import combinations
+from math import factorial
 from functools import reduce
 from config import PROJECT_ROOT, RAW_DIR, DERIVED_DIR
 from fetch_akshare import fetch_urban_fai
-from stock_watson_distribute import prepare_and_run
+from stock_watson_distribute import DEFAULT_INDICATOR_COLS, prepare_and_run
 
 
 # ---------------------------------------------------------------------------
@@ -347,6 +350,183 @@ def save_gdp_construction_plot(gdp_monthly_df):
     print(f"Saved: {out_path}")
 
 
+def _iter_indicator_subsets(indicator_cols):
+    for size in range(len(indicator_cols) + 1):
+        yield from combinations(indicator_cols, size)
+
+
+def _subset_key(subset):
+    subset = set(subset)
+    return tuple(col for col in DEFAULT_INDICATOR_COLS if col in subset)
+
+
+def _quarterly_adding_up_max_abs_diff(result):
+    monthly = (
+        result[["date", "realgdp", "realgdp_monthly"]]
+        .dropna(subset=["realgdp_monthly"])
+        .copy()
+    )
+    quarter = monthly["date"].dt.to_period("Q")
+    quarterly_sum = monthly.groupby(quarter)["realgdp_monthly"].sum()
+    quarterly_gdp = monthly.loc[monthly["realgdp"].notna(), ["date", "realgdp"]].copy()
+    quarterly_gdp.index = quarterly_gdp["date"].dt.to_period("Q")
+    return float((quarterly_sum - quarterly_gdp["realgdp"]).abs().max())
+
+
+def _save_shapley_contribution_svg(summary, out_path):
+    plot_df = summary.sort_values("share_pct", ascending=False).reset_index(drop=True)
+    width, height = 760, 360
+    left, right, top, bottom = 185, 40, 60, 52
+    chart_width = width - left - right
+    bar_height = 34
+    gap = 22
+    max_share = max(100.0, float(plot_df["share_pct"].max()))
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="white"/>',
+        f'<text x="{width / 2}" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#111827">Monthly GDP indicator contribution to within-quarter allocation</text>',
+    ]
+
+    for tick in range(0, 101, 20):
+        x = left + chart_width * tick / max_share
+        parts.append(
+            f'<line x1="{x:.1f}" y1="{top - 8}" x2="{x:.1f}" y2="{height - bottom}" stroke="#d1d5db" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text x="{x:.1f}" y="{height - bottom + 22}" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4b5563">{tick}</text>'
+        )
+
+    for i, row in plot_df.iterrows():
+        y = top + i * (bar_height + gap)
+        bar_width = chart_width * float(row["share_pct"]) / max_share
+        parts.append(
+            f'<text x="{left - 12}" y="{y + bar_height / 2 + 5:.1f}" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#111827">{row["component"]}</text>'
+        )
+        parts.append(
+            f'<rect x="{left}" y="{y}" width="{bar_width:.1f}" height="{bar_height}" rx="4" fill="#2563eb" fill-opacity="0.85"/>'
+        )
+        parts.append(
+            f'<text x="{left + bar_width + 8:.1f}" y="{y + bar_height / 2 + 5:.1f}" font-family="Arial, sans-serif" font-size="13" fill="#111827">{row["share_pct"]:.1f}%</text>'
+        )
+
+    parts.append(
+        f'<text x="{left + chart_width / 2:.1f}" y="{height - 10}" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#374151">Shapley contribution share (%)</text>'
+    )
+    parts.append("</svg>")
+    out_path.write_text("\n".join(parts), encoding="utf-8")
+
+
+def run_gdp_indicator_contribution_diagnostic(gdp_monthly_df):
+    """
+    Quantify each monthly indicator block's contribution to the inferred
+    within-quarter monthly GDP path using a Shapley decomposition.
+    """
+    gdp_monthly_df = gdp_monthly_df.copy()
+    gdp_monthly_df["date"] = pd.to_datetime(gdp_monthly_df["date"])
+
+    component_labels = {
+        "current consumption": "Consumption",
+        "proxy_fai": "Investment / FAI",
+        "gov_spend_current": "Government spending",
+        "trade balance": "Net exports",
+    }
+    indicator_cols = DEFAULT_INDICATOR_COLS.copy()
+
+    subset_paths = {}
+    subset_add_up_diffs = {}
+    for subset in _iter_indicator_subsets(indicator_cols):
+        key = _subset_key(subset)
+        print(f"\nRunning monthly-GDP subset diagnostic: {key or ('no indicators',)}")
+        result = prepare_and_run(
+            gdp_monthly_df,
+            break_year=None,
+            indicator_cols=list(key),
+        )
+        path = result.set_index("date")["realgdp_monthly"].dropna()
+        subset_paths[key] = path
+        subset_add_up_diffs[key] = _quarterly_adding_up_max_abs_diff(result)
+        del result
+        gc.collect()
+
+    empty_key = ()
+    full_key = _subset_key(indicator_cols)
+    common_index = subset_paths[full_key].index
+    empty_path = subset_paths[empty_key].reindex(common_index)
+
+    # Scalar characteristic function: how far each subset moves the monthly
+    # allocation away from the no-indicator benchmark.
+    values = {}
+    for key, path in subset_paths.items():
+        aligned = path.reindex(common_index)
+        values[key] = float((aligned - empty_path).abs().sum())
+
+    n = len(indicator_cols)
+    shapley_rows = []
+    for indicator in indicator_cols:
+        contribution = 0.0
+        others = [col for col in indicator_cols if col != indicator]
+        for subset in _iter_indicator_subsets(others):
+            subset_key = _subset_key(subset)
+            with_indicator_key = _subset_key((*subset, indicator))
+            weight = (
+                factorial(len(subset))
+                * factorial(n - len(subset) - 1)
+                / factorial(n)
+            )
+            contribution += weight * (
+                values[with_indicator_key] - values[subset_key]
+            )
+        shapley_rows.append(
+            {
+                "component": component_labels[indicator],
+                "indicator_column": indicator,
+                "absolute_contribution": contribution,
+            }
+        )
+
+    summary = pd.DataFrame(shapley_rows)
+    total_deviation = values[full_key]
+    summary["share_pct"] = np.where(
+        total_deviation != 0,
+        100 * summary["absolute_contribution"] / total_deviation,
+        np.nan,
+    )
+    summary = summary.sort_values("absolute_contribution", ascending=False).reset_index(drop=True)
+
+    # Accounting checks.
+    baseline = subset_paths[full_key].reindex(common_index)
+    current_baseline = gdp_monthly_df.set_index("date")["realgdp_monthly"].dropna().reindex(common_index)
+    baseline_max_abs_diff = float((baseline - current_baseline).abs().max())
+    shapley_sum_diff = float(summary["absolute_contribution"].sum() - total_deviation)
+    add_up_max_abs_diff = max(subset_add_up_diffs.values())
+
+    diagnostics = pd.DataFrame(
+        [
+            {"check": "subset_count", "value": len(subset_paths)},
+            {"check": "full_model_total_absolute_deviation", "value": total_deviation},
+            {"check": "shapley_sum_minus_total_deviation", "value": shapley_sum_diff},
+            {"check": "full_subset_vs_current_baseline_max_abs_diff", "value": baseline_max_abs_diff},
+            {"check": "quarterly_adding_up_max_abs_diff", "value": add_up_max_abs_diff},
+        ]
+    )
+
+    out_dir = PROJECT_ROOT / "outputs" / "diagnostics"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary_path = DERIVED_DIR / "gdp_indicator_shapley_contributions.csv"
+    diagnostics_path = DERIVED_DIR / "gdp_indicator_shapley_diagnostics.csv"
+    summary.to_csv(summary_path, index=False)
+    diagnostics.to_csv(diagnostics_path, index=False)
+
+    figure_path = out_dir / "gdp_indicator_shapley_contributions.svg"
+    _save_shapley_contribution_svg(summary, figure_path)
+
+    print(f"Saved: {summary_path}")
+    print(f"Saved: {diagnostics_path}")
+    print(f"Saved: {figure_path}")
+    return summary, diagnostics
+
+
 def main():
     print("=" * 60)
     print("  prep_monthly_gdp: Building monthly GDP dataset")
@@ -369,6 +549,7 @@ def main():
 
     # Save appendix figure used in slides
     save_gdp_construction_plot(gdp_monthly_df)
+    run_gdp_indicator_contribution_diagnostic(gdp_monthly_df)
     return gdp_monthly_df
 
 

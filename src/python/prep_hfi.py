@@ -146,7 +146,10 @@ def main():
 
     # Merge with romer data
     romer_df = pd.read_csv(DERIVED_DIR / "romer_china_data.csv", parse_dates=["date"])
+    gdp_monthly_df = pd.read_csv(DERIVED_DIR / "gdp_monthly_df.csv", parse_dates=["date"])
+    gdp_monthly_df["gov_spend_yoy"] = gdp_monthly_df["gov_spend_current"].pct_change(12) * 100
     hfi_core_csv_df = romer_df.merge(monthly_shocks, on="date", how="left")
+    hfi_core_csv_df = hfi_core_csv_df.merge(gdp_monthly_df[["date", "gov_spend_yoy"]], on="date", how="left")
     hfi_core_csv_df.to_csv(DERIVED_DIR / "hfi_core_data.csv", index=False)
     print(f"Saved: {DERIVED_DIR / 'hfi_core_data.csv'}")
     return hfi_core_csv_df

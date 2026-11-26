@@ -684,6 +684,51 @@ for yc in year_configs
     savefig(fig, joinpath(MAIN_DIR, fname_scenario))
     println("\n  Saved: $fname_scenario")
 
+    # --- Per-rule scenario figures (one row each, labelled) ---
+    for rr in main_rule_results
+        rule = rr.rule
+        rule_slug = replace(lowercase(rule.label), " " => "_", "+" => "plus")
+        fig_r = plot(layout=(1, n_cols), size=(2200, 300), margin=6Plots.mm,
+            plot_title="$(rule.label) — Counterfactual from $(cfctl_year), sample $(yc.sample)")
+        for (c, cv) in enumerate(col_vars)
+            plot!(fig_r[c], all_plot_dates, all_plot_data[:, cv.idx],
+                color=:black, lw=2, label=(c==1 ? "Data" : ""))
+            plot!(fig_r[c], cnfctl_dates, cv.base,
+                color=:gray, lw=1.5, ls=:dash, label=(c==1 ? "Forecast" : ""))
+            if cv.tgt !== nothing
+                plot!(fig_r[c], cnfctl_dates, cv.tgt,
+                    color=:red, lw=1.5, ls=:dot, label=(c==1 ? "Target" : ""))
+            end
+            bd_lb = getfield(rr.scenario_bands, cv.lb)
+            bd_ub = getfield(rr.scenario_bands, cv.ub)
+            if cv.e_adj
+                bd_lb = cv.base .+ bd_lb
+                bd_ub = cv.base .+ bd_ub
+            end
+            plot!(fig_r[c], cnfctl_dates, bd_lb,
+                fillrange=bd_ub, fillalpha=0.2, fillcolor=lblue, lw=0,
+                label=(c==1 ? "68%" : ""))
+            cnfctl_path = getfield(rr.scenario_bands, cv.med)
+            if cv.e_adj
+                cnfctl_path = cv.base .+ cnfctl_path
+            end
+            plot!(fig_r[c], cnfctl_dates, cnfctl_path,
+                color=blue, lw=2.5, label=(c==1 ? "Counterfact'l" : ""))
+            hline!(fig_r[c], [0], color=:gray, ls=:dot, alpha=0.3, label="")
+            all_vals = vcat(all_plot_data[:, cv.idx], cnfctl_path, cv.base, bd_lb, bd_ub)
+            all_vals = filter(!isnan, all_vals)
+            if !isempty(all_vals)
+                ylo, yhi = minimum(all_vals), maximum(all_vals)
+                pad = 0.15 * max(yhi - ylo, 1.0)
+                ylims!(fig_r[c], (ylo - pad, yhi + pad))
+            end
+            title!(fig_r[c], cv.col_title)
+        end
+        fname_r = "cnfctl_scenario_$(rule_slug)_$(cfctl_year)_s$(yc.sample).png"
+        savefig(fig_r, joinpath(MAIN_DIR, fname_r))
+        println("  Saved: $fname_r")
+    end
+
     # --- Additional comparison figure: CPI+GDP+NEER vs More CPI Focused ---
     wanted_labels = Set(["CPI + GDP + NEER", "More CPI Focused"])
     cmp_results = [rr for rr in rule_results if rr.rule.label in wanted_labels]

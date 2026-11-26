@@ -41,6 +41,20 @@ df_raw.CNYUSDSpot_yoy = (df_raw.CNYUSDSpot ./ lag(df_raw.CNYUSDSpot, 12) .- 1) .
 # ── Loop over sample periods ────────────────────────────────────────────────
 
 shock_samples = vcat(SAMPLES, SHOCK_SEGMENTS)
+policy_rule_rows = DataFrame(
+    sample_label=String[],
+    start_date=Date[],
+    end_date=Date[],
+    term=String[],
+    coefficient=Float64[],
+    std_error=Float64[],
+    t_stat=Float64[],
+    p_value=Float64[],
+    n_obs=Int[],
+    r2=Float64[],
+    adj_r2=Float64[],
+    residual_sigma=Float64[],
+)
 
 for s in shock_samples
 
@@ -68,6 +82,24 @@ cols = [:FR007, :FR007_l1, :cpi_gap_l1, :gap_pos_l1, :gap_neg_l1, :fx_gap_l1]
 complete = completecases(df[:, cols])
 
 model1 = lm(@formula(FR007 ~ FR007_l1 + cpi_gap_l1 + gap_pos_l1 + gap_neg_l1 + fx_gap_l1), df[complete, :])
+
+ct = coeftable(model1)
+for i in eachindex(coefnames(model1))
+    push!(policy_rule_rows, (
+        sample_label=s.label,
+        start_date=s.start_date,
+        end_date=s.end_date,
+        term=coefnames(model1)[i],
+        coefficient=coef(model1)[i],
+        std_error=stderror(model1)[i],
+        t_stat=ct.cols[3][i],
+        p_value=ct.cols[4][i],
+        n_obs=count(complete),
+        r2=r2(model1),
+        adj_r2=adjr2(model1),
+        residual_sigma=sqrt(deviance(model1) / dof_residual(model1)),
+    ))
+end
 
 df.pred_FR007 = Vector{Union{Missing, Float64}}(missing, nrow(df))
 df.policy_residual  = Vector{Union{Missing, Float64}}(missing, nrow(df))
@@ -320,3 +352,7 @@ serialize(joinpath(INTER_DIR, "narrative_irf_results.jls"), Dict(
 println("Results saved to $(joinpath(INTER_DIR, "narrative_irf_results.jls"))")
 
 end  # for s in SAMPLES
+
+policy_rule_out = joinpath(DERIVED_DIR, "fr007_policy_rule_coefficients.csv")
+CSV.write(policy_rule_out, policy_rule_rows)
+println("Saved: ", policy_rule_out)
