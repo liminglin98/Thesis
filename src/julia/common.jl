@@ -6,7 +6,7 @@ using LinearAlgebra, Dates
 
 # --- Path configuration ---
 const PROJECT_ROOT = dirname(dirname(@__DIR__))
-const DERIVED_DIR  = joinpath(PROJECT_ROOT, "data", "derived")
+const DERIVED_DIR  = joinpath(PROJECT_ROOT, "Data", "derived")
 
 # --- Sample periods ---
 const SAMPLES = [
