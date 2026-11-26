@@ -33,7 +33,7 @@
 \author{Liming Lin}
 \institute{Sciences Po Paris \\ \small Supervisor: Paul Bouscasse\\
 \small Jury: Paul Bouscasse, Axelle Ferrière}
-\date{April 2025 — \textit{Work in Progress}}
+\date{May 2026}
 \begin{document}
 
 % ─── Title slide ────────────────────────────────────────────────────────────
@@ -327,6 +327,7 @@ Counterfactual paths are baseline plus transmission:
 \end{frame}
 
 \begin{frame}{Solving the Counterfactual}
+\hypertarget{slide:cnfctl_solve}{}
 
 \textbf{Solution.} Because paths are linear in $\tilde\nu$ and the loss is quadratic, this is a stacked OLS problem solved by one linear-system :
 \[
@@ -352,6 +353,9 @@ b_{stack} =
 \]
 Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the calculation of $\hat{A} = M \cdot W$ for the rules written in the form of $\hat{A}_{x} \tilde{x} +\hat{A}_{z} \tilde{z} = 0$ used in Caravello et al. 2025.
 
+\vfill
+\textcolor{spgray}{\scriptsize\hyperlink{app:transmission_map}{\beamergotobutton{Transmission map structure}}}
+
 \end{frame}
 
 
@@ -360,18 +364,31 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
 % ═══════════════════════════════════════════════════════════════════════════
 \section{Results}
 
-\begin{frame}{Headline Results}
+\begin{frame}{Headline Results: CPI + GDP + NEER Targeting}
 \hypertarget{slide:cnfctl2}{}
 \begin{center}
-\includegraphics[width=1\textwidth,height=1.3\textheight,keepaspectratio]{outputs/main_results/2022/cnfctl_scenario_2023_s2022.png}\\
-\scriptsize\textcolor{spgray}{\textit{ Counterfactual paths using data until 2022}}\\
+\includegraphics[width=1\textwidth,height=0.75\textheight,keepaspectratio]{outputs/main_results/2022/cnfctl_scenario_cpi_plus_gdp_plus_neer_2023_s2022.png}\\
+\scriptsize\textcolor{spgray}{\textit{Counterfactual paths using data until 2022}}
 \end{center}
-\scriptsize The first row corresponds to the strict CPI targeting with a smoothness penalty on interest rate changes: $\lambda_{\pi}=\lambda_i=1$;\\
-\scriptsize The second row adds the penalty for GDP deviation: $\lambda_{\pi}=\lambda_y=\lambda_i=1$;\\
-\scriptsize The third row adds the penalty for exchange rate volatility: $\lambda_{\pi}=\lambda_y=\lambda_i=\lambda_e=1$.
+\scriptsize All four penalties: $\lambda_{\pi}=\lambda_y=\lambda_i=\lambda_e=1$.
+\end{frame}
+
+\begin{frame}{Headline Results: CPI + GDP Targeting}
+\begin{center}
+\includegraphics[width=1\textwidth,height=0.75\textheight,keepaspectratio]{outputs/main_results/2022/cnfctl_scenario_cpi_plus_gdp_targeting_2023_s2022.png}\\
+\scriptsize\textcolor{spgray}{\textit{Counterfactual paths using data until 2022}}
+\end{center}
+\scriptsize CPI and GDP targeting with smoothness penalty: $\lambda_{\pi}=\lambda_y=\lambda_i=1$.
+\end{frame}
+
+\begin{frame}{Headline Results: CPI Targeting}
+\begin{center}
+\includegraphics[width=1\textwidth,height=0.75\textheight,keepaspectratio]{outputs/main_results/2022/cnfctl_scenario_cpi_targeting_2023_s2022.png}\\
+\scriptsize\textcolor{spgray}{\textit{Counterfactual paths using data until 2022}}
+\end{center}
+\scriptsize Strict CPI targeting with a smoothness penalty on interest rate changes: $\lambda_{\pi}=\lambda_i=1$.
 
 \textcolor{spgray}{\scriptsize\hyperlink{app:cnfctl2025}{\beamergotobutton{Counterfactual paths using data until 2025}}}
-
 \end{frame}
  
 \begin{frame}{Takeaways}
@@ -380,9 +397,10 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
       \begin{itemize}
             \item Unfortunately, as mentioned before, since net export, consumption and investment are used in the monthly GDP construction, we did not have it in the reduced form forecast and thus cannot calculate the counterfactual path to analyze the effects on them.
       \end{itemize}
-      \item The reduced-form baseline forecast from 2023 onward using data until 2022 actually did a good job in the predicting the GDP growth and the industrial output, while the CPI forecast is much higher than the reality, and this issue is only partially resolved by using the data until 2025, suggesting that the model is not able to capture the structural changes in the economy. 
+      \item The reduced-form baseline forecast from 2023 onward using data until 2022 actually did a good job in the predicting the GDP growth and the industrial output, while the CPI forecast is much higher than the reality, and this issue is only partially resolved by using the data until 2025, suggesting that the model is not able to capture the structural changes in the economy.
 \end{itemize}
 \end{frame}
+
 
 % ═══════════════════════════════════════════════════════════════════════════
 % SLIDE 9 — LIMITATIONS AND EXTENSIONS
@@ -391,49 +409,71 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
 
 \begin{frame}{Limitations and Extensions}
 
-\textbf{1. Fragmented fiscal authority across regions}
+\textbf{1. Fiscal complexity}
 \begin{itemize}\itemsep0.1em
   \item Caravello et al.\ (2025) show that for the US, the empirics-only
-        counterfactual is close to those produced by models like RANK and HANK.
-  \item This relies on a unified fiscal--monetary stance: the IRFs span the
-        relevant policy frontier because there is one fiscal authority behind
-        them. In China (provinces, LGFVs) and the euro area (member states,
-        NGEU), the IRFs we estimate average over heterogeneous fiscal
-        actors, and the spanning argument is no longer clean.
-\end{itemize}
-
-\textbf{2. Fiscal Regime Changes}
-\begin{itemize}\itemsep0.1em
-  \item Caravello et al.\ assumed fiscal policy fixed along the counterfactual
-        monetary path. In China this is hard to defend: the 2014 budget law
-        reform, LGFV debt swaps, the 2019 VAT cuts, and the 2024 local-government
+        counterfactual is close to RANK/HANK models---but this relies on a
+        unified fiscal--monetary stance. In China (provinces, LGFVs) and the
+        euro area (member states, NGEU), IRFs average over heterogeneous
+        fiscal actors, and the spanning argument is no longer clean.
+  \item Fiscal policy is also assumed fixed along the counterfactual monetary
+        path. In China this is hard to defend: the 2014 budget law reform,
+        LGFV debt swaps, the 2019 VAT cuts, and the 2024 local-government
         debt resolution all shifted the fiscal stance materially within the sample.
 \end{itemize}
+
+
 \end{frame}
 \begin{frame}{Limitations and Extensions (cont'd)}
-\vspace{0.2em}
-\textbf{3. Where I would like to go next.}
-\begin{itemize}\itemsep0.1em
-  \item Both extensions point back to the question that motivated this thesis
-        in the first place: what actually determines the price level
-        when the monetary--fiscal split is non-standard?
-      \vspace{0.3em}\\
-
+\textbf{2. Data limitations}
 \begin{itemize}
-  \item[$\bullet$] \textbf{Monetary--fiscal interaction.}  The central bank takes the fiscal stance as given, the fiscal
-        authority takes the rate path as given, and the price level is
-        determined jointly.
-  \item[$\bullet$] \textbf{Fiscal--fiscal interaction.}  When ``fiscal'' is itself a collection of
-        actors, central vs.\ provincial in China, federal-like vs.\
-        member-states in the euro area, their strategic interaction shapes
-        the aggregate fiscal stance that the central bank then takes as given.
+  \item Labor market data: no reliable high-frequency series for employment
+        or wages, limiting the identification of real-activity channels.
+  \item Financial market data: Das \& Song (2023) use the 1-year IRS on FR007
+        rather than FR007 itself for more precise intraday identification;
+        access to these tick-level data has not been granted yet.
 \end{itemize}
+\textbf{3. Structural model of deflation.}
+\begin{itemize}\itemsep0.1em
+  \item 
+        A DSGE framework---incorporating the balance-sheet recession channel,
+        a liquidity trap at the zero lower bound, and the debt-deflation
+        spiral---could structurally explain this episode and discipline the
+        counterfactual exercise.
   \item The euro area is the natural next laboratory: institutionally between
         the unified US benchmark and the Chinese case, and with the data
         quality needed to credibly identify the joint monetary--fiscal object.
 \end{itemize}
 
 \end{frame}
+
+\begin{frame}{Robustness: CMPI-Based Specification}
+\hypertarget{slide:cmpi_robust}{}
+\small
+
+\textbf{Single-series counterfactual.}
+The Caravello et al.\ (2025) method does not require two shock series --- mathematically, a single series suffices.
+\hyperlink{app:transmission_map}{\beamergotobutton{Transmission map}}
+
+\textbf{IRFs are cleaner.} \hyperlink{app:cmpi_irf_govspend}{\beamergotobutton{CMPI IRFs}}
+\begin{itemize}\itemsep0.1em
+  \item[$\circ$] No positive initial response in GDP or industrial value added.
+  \item[$\circ$] The price puzzle appears resolved: CPI turns negative quickly after the shock.
+  \item[$\circ$] National government spending also decreases. Two potential channels: (i) higher rates raise debt-servicing costs, crowding out debt-funded spending; (ii) coordinated fiscal--monetary tightening. The latter is more likely, since central government spending is not heavily debt-financed.
+\end{itemize}
+
+\textbf{Counterfactual.} \hyperlink{app:cnfctl_cmpi}{\beamergotobutton{CMPI counterfactual}}
+\begin{itemize}
+  \item[$\circ$] The CPI target becomes harder to achieve under all targeting specifications.
+  \item[$\circ$] However, two caveats limit interpretation:
+    \begin{enumerate}
+      \item A single shock series contains less information than the narrative + HFI pair.
+      \item A counterfactual CMPI path has no transparent policy interpretation.
+    \end{enumerate}
+\end{itemize}
+
+\end{frame}
+
 % ═══════════════════════════════════════════════════════════════════════════
 % APPENDIX
 % ═══════════════════════════════════════════════════════════════════════════
@@ -580,6 +620,32 @@ used as the narrative monetary policy shock.
 \hyperlink{slide:rr2}{\beamerreturnbutton{back}}
 \end{frame}
 
+% --- Appendix slide: CMPI IRFs (11-variable govspend) ---------------------------
+\begin{frame}{Appendix --- CMPI Shock IRFs (11-variable)}
+\hypertarget{app:cmpi_irf_govspend}{}
+
+\begin{center}
+\includegraphics[width=1\textwidth,height=0.75\textheight,keepaspectratio]{outputs/main_results/2022/irf_bvar_iv_svar_cmpi_govspend.png}\\
+\scriptsize\textcolor{spgray}{\textit{IRFs to a 1pp CMPI shock, 11-variable BVAR, 2002--2022 sample}}
+\end{center}
+
+\vfill
+\hyperlink{slide:cmpi_robust}{\beamerreturnbutton{back}}
+\end{frame}
+
+% --- Appendix slide: CMPI-Based Counterfactual -----------------------------------
+\begin{frame}{Appendix --- CMPI-Based Counterfactual}
+\hypertarget{app:cnfctl_cmpi}{}
+
+\begin{center}
+\includegraphics[width=1\textwidth,height=0.7\textheight,keepaspectratio]{outputs/main_results/2022/cnfctl_cmpi_scenario_2023_s2022.png}\\
+\scriptsize\textcolor{spgray}{\textit{Counterfactual paths using CMPI shocks, 2002--2022 sample}}
+\end{center}
+
+\vfill
+\hyperlink{slide:cmpi_robust}{\beamerreturnbutton{back}}
+\end{frame}
+
 \begin{frame}{Appendix ---Headline Results with Data Until 2025}
 \hypertarget{app:cnfctl2025}{}
 
@@ -588,6 +654,75 @@ used as the narrative monetary policy shock.
 \scriptsize\textcolor{spgray}{\textit{ Counterfactual paths using data until 2025}}
 \end{center}
 \hyperlink{slide:cnfctl2}{\beamerreturnbutton{back}}
+
+\end{frame}
+
+% --- Appendix slide: Transmission Map Structure ---------------------------------
+\begin{frame}{Appendix --- Transmission Map Structure}
+\hypertarget{app:transmission_map}{}
+\small
+
+\textbf{FR007 specification.} For a three-month horizon ($T=3$):
+\vspace{-0.3em}
+\[
+\Pi_\pi =
+\left[
+\underbrace{
+\begin{pmatrix}
+\theta_0^N & 0 & 0 \\
+\theta_1^N & \theta_0^N & 0 \\
+\theta_2^N & \theta_1^N & \theta_0^N
+\end{pmatrix}
+}_{\text{narrative}}
+\;\middle|\;
+\underbrace{
+\begin{pmatrix}
+\theta_0^H & 0 & 0 \\
+\theta_1^H & \theta_0^H & 0 \\
+\theta_2^H & \theta_1^H & \theta_0^H
+\end{pmatrix}
+}_{\text{HFI}}
+\right],
+\quad
+\tilde{\nu} =
+\begin{pmatrix}
+\tilde{\nu}_1^N \\[-2pt]
+\tilde{\nu}_2^N \\[-2pt]
+\tilde{\nu}_3^N \\[-2pt]
+\tilde{\nu}_1^H \\[-2pt]
+\tilde{\nu}_2^H \\[-2pt]
+\tilde{\nu}_3^H
+\end{pmatrix}
+\]
+
+\vspace{-0.2em}
+\textbf{CMPI specification.} Single shock series --- map reduces to $T \times T$:
+\vspace{-0.3em}
+\[
+\Pi_\pi^{\text{CMPI}} =
+\underbrace{
+\begin{pmatrix}
+\theta_0^C & 0 & 0 \\
+\theta_1^C & \theta_0^C & 0 \\
+\theta_2^C & \theta_1^C & \theta_0^C
+\end{pmatrix}
+}_{\text{CMPI shocks}},
+\quad
+\tilde{\nu}^{\text{CMPI}} =
+\begin{pmatrix}
+\tilde{\nu}_1^C \\[-2pt]
+\tilde{\nu}_2^C \\[-2pt]
+\tilde{\nu}_3^C
+\end{pmatrix}
+\]
+
+\vspace{-0.3em}
+\textcolor{spgray}{\scriptsize $\Pi_\pi^{\text{CMPI}}$: $T \times T$ (not $T \times 2T$); $\tilde{\nu}^{\text{CMPI}}$: $T \times 1$ (not $2T \times 1$). All other maps ($\Pi_g, \Pi_i, \Pi_e$) follow the same reduction.}
+
+\vfill
+\hyperlink{slide:cnfctl_solve}{\beamerreturnbutton{back to solver}}
+\hfill
+\hyperlink{slide:cmpi_robust}{\beamerreturnbutton{back to CMPI}}
 
 \end{frame}
 
