@@ -37,3 +37,28 @@ notebooks/
 
 # no need for exteral
 external/
+
+# Google Drive / Office artifacts
+desktop.ini
+~$*
+
+# Regenerable intermediate results (run src/julia/run_all.jl)
+outputs/intermediate/
+
+# Stale outputs from earlier subsample definitions (not used by the paper)
+outputs/*/seg_2015_2020/
+outputs/*/seg_2020_2022/
+outputs/*/seg_2020_2025/
+
+# Licensed data (Wind) - not redistributable; see README "Data availability"
+Data/raw/利率互换_FR007_1年5年.xlsx
+Data/raw/中国_CPI_居住_租赁房房租_当月同比.xlsx
+Data/raw/经济日历/
+
+# Private working notes and drafts
+notes_2026/
+appendix_draft.*
+results_draft.*
+data_methodology_notes.*
+citation_audit.md
+manuscript_todos.md
