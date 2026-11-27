@@ -251,11 +251,11 @@ In addition, the PBoC's announcements also occur on the same day with other even
 
 \textbf{Specification.} A 7-variable monthly BVAR with $p=6$ lags.
 \[
-y_t = c + \sum_{\ell=1}^{6} A_\ell\, y_{t-\ell} + \sum_{k=1}^{4} d_k\, D_t^{\text{covid},k} + u_t,
+y_t = c + \sum_{\ell=1}^{6} A_\ell\, y_{t-\ell} + \sum_{k=1}^{7} d_k\, D_t^{\text{covid},k} + u_t,
 \qquad
 u_t \sim \mathcal{N}(0,\Sigma_u)
 \]
-where $D_t^{\text{covid},k}$ are monthly dummies for Jan--Apr 2020.
+where $D_t^{\text{covid},k}$ are monthly dummies for Jan--Apr 2020 and Jan--Mar 2021.
 
 \vspace{0.3em}
 \textbf{Variables in $y_t$ (BVAR ordering, monthly).}

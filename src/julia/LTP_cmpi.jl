@@ -123,7 +123,8 @@ p = 6    # lags (Miranda-Agrippino et al. 2025)
 H = 120  # Wold MA horizon (10 years)
 
 # ── COVID dummies (only if sample includes COVID period) ─────────────────
-covid_dates_all = [Date(2020,1,1), Date(2020,2,1), Date(2020,3,1), Date(2020,4,1)]
+covid_dates_all = [Date(2020,1,1), Date(2020,2,1), Date(2020,3,1), Date(2020,4,1),
+                   Date(2021,1,1), Date(2021,2,1), Date(2021,3,1)]  # 2021 Q1: lockdown base effect
 covid_dates = filter(d -> d >= s.start_date && d <= s.end_date, covid_dates_all)
 n_covid = length(covid_dates)
 

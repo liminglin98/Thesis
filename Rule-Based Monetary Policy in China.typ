@@ -366,9 +366,9 @@ The baseline forecast is constructed from a 7-variable Bayesian VAR with 6 lags 
 
 The estimated monthly BVAR is:
 
-$ y_t = c + sum_(ell = 1)^6 A_ell y_(t - ell) + sum_(k = 1)^4 d_k D_t^("covid", k) + u_t, $
+$ y_t = c + sum_(ell = 1)^6 A_ell y_(t - ell) + sum_(k = 1)^7 d_k D_t^("covid", k) + u_t, $
 
-where $D_t^("covid", k)$ are monthly dummies for January--April 2020. We use a Minnesota-type prior following #cite(<GiannoneLenzaPrimiceri2015>, form: "prose"), as adopted by MANR (2026). The Minnesota prior addresses parameter proliferation, with 7 variables, 6 lags, a constant and four COVID dummies, the system has 47 regressors per equation, by shrinking coefficients toward a random-walk prior (own first lag = 1, all other coefficients = 0), with tightness declining harmonically in the lag order. This is the standard motivation for Bayesian shrinkage in richly parameterized macro VARs.
+where $D_t^("covid", k)$ are monthly dummies for January--April 2020 and January--March 2021. The 2021 dummies absorb the base effect of the 2020 lockdown on year-on-year growth rates (industrial production grew 35% year-on-year in January--February 2021). We use a Minnesota-type prior following #cite(<GiannoneLenzaPrimiceri2015>, form: "prose"), as adopted by MANR (2026). The Minnesota prior addresses parameter proliferation, with 7 variables, 6 lags, a constant and seven COVID dummies, the system has 50 regressors per equation, by shrinking coefficients toward a random-walk prior (own first lag = 1, all other coefficients = 0), with tightness declining harmonically in the lag order. This is the standard motivation for Bayesian shrinkage in richly parameterized macro VARs.
 
 CMW (2026) use the language of the Wold representation to establish the theoretical validity of the counterfactual (Proposition 1). In practice, the computational object is simply the iterated BVAR forecast, which is equivalent to the Wold representation under invertibility. Since the counterfactual projection begins after 2020, the COVID dummies are zero over the forecast horizon. The baseline projection at horizon $h$ from date $t^*$ is therefore:
 
