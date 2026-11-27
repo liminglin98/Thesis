@@ -8,6 +8,7 @@ import pandas as pd
 from functools import reduce
 from config import RAW_DIR, DERIVED_DIR
 from fetch_akshare import fetch_m2
+from prep_narrative import load_industrial_output
 
 
 def load_m2():
@@ -40,12 +41,9 @@ def main():
     # Load FR007 monthly (from narrative prep or re-derive)
     full_repo_df = pd.read_csv(DERIVED_DIR / "romer_china_data.csv", parse_dates=["date"])
 
-    ip_df = pd.read_csv(
-        RAW_DIR / "IP.csv", encoding="gbk", sep=",", header=2, index_col=0, engine="python"
-    )
-    ip_df = ip_df.iloc[:2, :].copy().T.rename_axis("date").reset_index()
-    ip_df["date"] = pd.to_datetime(ip_df["date"], format="%Y年%m月", errors="coerce")
-    ip_df.columns = ["date", "IP_yoy", "IP_cumulative"]
+    # Same IP series as the narrative/IRF data: Jan and Feb (not published separately
+    # by NBS) are filled with the Jan–Feb cumulative y/y.
+    ip_df = load_industrial_output()
 
     m2_df = load_m2()
     usip_df = load_us_ip()
