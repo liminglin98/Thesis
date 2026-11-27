@@ -31,8 +31,8 @@ using Statistics
 
 include(joinpath(@__DIR__, "common.jl"))
 
-const RR_VAR_SYMS = [:realgdp_monthly_yoy, :cpi, :FR007, :neer_yoy, :IP_yoy]
-const RR_VAR_LABELS = ["Real GDP Growth", "CPI", "FR007", "NEER YoY", "IP YoY"]
+const RR_VAR_SYMS = [:realgdp_monthly_yoy, :cpi, :FR007, :reer_yoy, :IP_yoy]
+const RR_VAR_LABELS = ["Real GDP Growth", "CPI", "FR007", "REER YoY", "IP YoY"]
 const RR_POLICY_COLS = [:FR007, :FR007_l1, :cpi_gap_l1, :gap_pos_l1, :gap_neg_l1, :fx_gap_l1]
 const RR_DIFF_POLICY_COLS = [:dFR007, :cpi_gap_l1, :gap_pos_l1, :gap_neg_l1, :fx_gap_l1]
 
@@ -594,7 +594,7 @@ function run_rr_diagnostics_for_sample(df_raw::DataFrame, s; p::Int=6, fx_varian
         end
     end
 
-    H_irf = 24
+    H_irf = 36
     A_post = get_lag_matrices(B_post, n, p)
     C_post = compute_ma(A_post, n, p, H_irf)
     irf_point = compute_irfs(C_post, b_point, H_irf)

@@ -13,7 +13,7 @@ include(joinpath(@__DIR__, "common.jl"))
 # =============================================================================
 # BVAR with Minnesota Prior (Giannone, Lenza & Primiceri 2015)
 # 7-variable system — monthly Chinese macro data
-# Variables: gdp_yoy, ip_yoy, cpi_yoy, cmpi, m2_yoy, neer_yoy, usip_yoy
+# Variables: gdp_yoy, ip_yoy, cpi_yoy, cmpi, m2_yoy, reer_yoy, usip_yoy
 # Lags: p = 6  |  Wold horizon: H = 120
 # =============================================================================
 
@@ -107,8 +107,8 @@ println("="^70)
 DIAG_DIR  = diagnostics_dir(s.label)
 INTER_DIR = intermediate_dir(s.label)
 
-var_syms  = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :cmpi, :M2_growth, :neer_yoy, :US_IP_yoy]
-var_labels = ["Real GDP", "IP", "CPI", "CMPI", "M2", "NEER", "US IP"]
+var_syms  = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :cmpi, :M2_growth, :reer_yoy, :US_IP_yoy]
+var_labels = ["Real GDP", "IP", "CPI", "CMPI", "M2", "REER", "US IP"]
 n = length(var_syms)
 
 df_est = dropmissing(df_raw, var_syms)

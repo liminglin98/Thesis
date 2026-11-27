@@ -139,7 +139,7 @@ end
 # 3) BVAR with Minnesota Priors + IV-SVAR Identification
 # ============================================================================
 
-var_syms = [:realgdp_monthly_yoy, :cpi, :FR007, :neer_yoy, :IP_yoy]
+var_syms = [:realgdp_monthly_yoy, :cpi, :FR007, :reer_yoy, :IP_yoy]
 all_syms = vcat(var_syms, [:policy_residual])
 
 df_bvar = dropmissing(df, all_syms)
@@ -151,7 +151,7 @@ z_full = Vector(df_bvar[:, :policy_residual])
 T_raw  = size(Y_full, 1)
 
 p = 6
-H = 24
+H = 36
 
 gdp_col    = findfirst(==(:realgdp_monthly_yoy), var_syms)
 policy_col = findfirst(==(:FR007), var_syms)
@@ -303,7 +303,7 @@ for j in 1:n
     println("\n--- $(var_labels[j]) ---")
     println(@sprintf("  %4s  %8s  %8s  [%8s, %8s]  [%8s, %8s]",
         "h", "Median", "Point", "68lo", "68hi", "90lo", "90hi"))
-    for h in [0, 1, 3, 6, 9, 12, 18, 24]
+    for h in [0, 1, 3, 6, 9, 12, 18, 24, 36]
         if h <= H
             println(@sprintf("  %4d  %+8.4f  %+8.4f  [%+8.4f, %+8.4f]  [%+8.4f, %+8.4f]",
                 h, irf_median[h+1, j], irf[h+1, j],
@@ -347,7 +347,8 @@ println(@sprintf("Valid posterior draws:        %d / %d", valid_draws, n_draws))
 
 # Save
 serialize(joinpath(INTER_DIR, "narrative_irf_results.jls"), Dict(
-    "irf_point" => irf, "irf_draws" => irf_draws, "H" => H))
+    "irf_point" => irf, "irf_draws" => irf_draws, "H" => H,
+    "shock_series" => z, "shock_dates" => dates_est))
 
 println("Results saved to $(joinpath(INTER_DIR, "narrative_irf_results.jls"))")
 

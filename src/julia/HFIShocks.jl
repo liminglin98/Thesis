@@ -10,12 +10,12 @@ include(joinpath(@__DIR__, "common.jl"))
 df_raw = CSV.read(joinpath(DERIVED_DIR, "hfi_core_data.csv"), DataFrame)
 df_raw.date = Date.(df_raw.date)
 
-var_syms   = [:realgdp_monthly_yoy, :cpi, :FR007, :neer_yoy, :IP_yoy]
+var_syms   = [:realgdp_monthly_yoy, :cpi, :FR007, :reer_yoy, :IP_yoy]
 var_labels = ["Real GDP Growth", "CPI", "FR007", "Real Effective Exchange Rate", "Industrial Value Added"]
 
 n          = length(var_syms)
 p          = 6    # lags
-H          = 24   # IRF horizon
+H          = 36   # IRF horizon
 
 gdp_col    = findfirst(==(:realgdp_monthly_yoy), var_syms)
 policy_col = findfirst(==(:FR007), var_syms)
@@ -156,7 +156,7 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
         println("\n--- $(var_labels[j]) ---")
         println(@sprintf("  %4s  %8s  %8s  [%8s, %8s]  [%8s, %8s]",
             "h", "Median", "Point", "68lo", "68hi", "90lo", "90hi"))
-        for h in [0, 1, 3, 6, 9, 12, 18, 24]
+        for h in [0, 1, 3, 6, 9, 12, 18, 24, 36]
             h > H && continue
             println(@sprintf("  %4d  %+8.4f  %+8.4f  [%+8.4f, %+8.4f]  [%+8.4f, %+8.4f]",
                 h, irf_median[h+1,j], irf[h+1,j],

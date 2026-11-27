@@ -6,12 +6,13 @@
 # Following Wolf et al. (2025) — loss function counterfactual
 #
 # Method: minimize weighted loss L with anchored FR007 smoothing, solved in closed form.
-#   L = λ_π ‖π - π*‖² + λ_y ‖y - y*‖² + λ_i ‖D_anch i - d_anchor‖² + λ_e ‖E_m ν‖²
+#   L = λ_π ‖π - π*‖² + λ_y ‖y - y*‖² + λ_i ‖D_anch i - d_anchor‖² + λ_e ‖e_base + E_m ν‖²
+#   (e = REER YoY, already a change measure; target 0 = no y/y appreciation/depreciation)
 #
 # Three targeting rules (all include anchored FR007 smoothing):
 #   1. CPI only:          λ_π=1, λ_y=0, λ_i=1, λ_e=0
-#   2. CPI + GDP:         λ_π=1, λ_y=0.5, λ_i=1, λ_e=0
-#   3. CPI + GDP + NEER:  λ_π=1, λ_y=0.5, λ_i=1, λ_e=0.5
+#   2. CPI + GDP:         λ_π=1, λ_y=1, λ_i=1, λ_e=0
+#   3. CPI + GDP + REER:  λ_π=1, λ_y=1, λ_i=1, λ_e=1
 #
 # Year configurations (counterfactual start → estimation sample):
 #   cfctl 2023 → sample 2022   (pre-deflation IRFs)
@@ -19,7 +20,8 @@
 #
 # =============================================================================
 
-using LinearAlgebra, Statistics, Printf, Dates, Serialization, Plots
+using LinearAlgebra, Statistics, Printf, Dates, Serialization, Plots, SparseArrays
+import OSQP
 using CSV, DataFrames
 
 include(joinpath(@__DIR__, "common.jl"))
@@ -30,19 +32,19 @@ include(joinpath(@__DIR__, "common.jl"))
 
 # BVAR ordering (LTP.jl): 7 variables
 #   1: Real GDP YoY   2: IP YoY   3: CPI YoY   4: FR007
-#   5: M2 YoY         6: NEER YoY 7: US IP YoY
+#   5: M2 YoY         6: REER YoY 7: US IP YoY
 const gdp_idx   = 1
 const ip_idx    = 2
 const cpi_idx   = 3
 const fr007_idx = 4
-const neer_idx  = 6
+const reer_idx  = 6
 
 # IRF ordering (RRShocks/HFIShocks): 5 variables
-#   1: GDP   2: CPI   3: FR007   4: NEER   5: IP
+#   1: GDP   2: CPI   3: FR007   4: REER   5: IP
 const irf_gdp_idx   = 1
 const irf_cpi_idx   = 2
 const irf_fr007_idx = 3
-const irf_neer_idx  = 4
+const irf_reer_idx  = 4
 const irf_ip_idx    = 5
 
 # =============================================================================
@@ -51,7 +53,7 @@ const irf_ip_idx    = 5
 
 _df = CSV.read(joinpath(DERIVED_DIR, "china_longterm_data.csv"), DataFrame)
 _df.date = Date.(_df.date); sort!(_df, :date)
-_syms = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :FR007, :M2_growth, :neer_yoy, :US_IP_yoy]
+_syms = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :FR007, :M2_growth, :reer_yoy, :US_IP_yoy]
 _df = dropmissing(_df, _syms)
 const dates_actual = _df.date
 const Y_actual     = Matrix{Float64}(_df[:, _syms])
@@ -94,7 +96,7 @@ function gdp_target_for_date(d::Date)
 end
 
 function build_transmission_map(irf_col::Vector{Float64}, T_hor::Int)
-    S = min(T_hor, length(irf_col))
+    S = T_hor  # shocks may occur on every counterfactual date (A1 fix)
     M = zeros(T_hor, S)
     for s in 1:S, h in s:T_hor
         lag = h - s + 1
@@ -133,8 +135,10 @@ end
 function cnfctl_flexible(pi_base, y_base, i_base,
                          Pi_m, Y_m, I_m, E_m, IP_m, ip_base,
                          pi_target, y_target, i_hist_last::Float64,
-                         λ_pi, λ_y, λ_i, λ_e)
+                         λ_pi, λ_y, λ_i, λ_e;
+                         e_base::AbstractVector{<:Real}, sign_restrict::Bool=false)
     T = length(pi_base)
+    @assert length(e_base) == T
     gap_pi = pi_target .- pi_base
     gap_y  = y_target  .- y_base
 
@@ -149,23 +153,45 @@ function cnfctl_flexible(pi_base, y_base, i_base,
     sq_pi = sqrt(λ_pi); sq_y = sqrt(λ_y); sq_i = sqrt(λ_i); sq_e = sqrt(λ_e)
 
     A_stack = vcat(sq_pi * Pi_m, sq_y * Y_m, sq_i * A_i, sq_e * E_m)
-    b_stack = vcat(sq_pi * gap_pi, sq_y * gap_y, sq_i * gap_i, sq_e * zeros(T))
+    # REER target is zero YoY change for the counterfactual path e_base + E_m ν (A2 fix).
+    b_stack = vcat(sq_pi * gap_pi, sq_y * gap_y, sq_i * gap_i, sq_e * (0.0 .- e_base))
 
-    nu_tilde  = A_stack \ b_stack
+    if sign_restrict
+        # A4(b): ease-only. Policy-induced FR007 deviation ≤ 0 in months where baseline CPI < target.
+        rows = findall(pi_base .< pi_target)
+        nu_tilde, n_bind = solve_ease_only(A_stack, b_stack, I_m[rows, :])
+    else
+        nu_tilde = A_stack \ b_stack
+        n_bind = 0
+    end
     pi_cnfctl = pi_base .+ Pi_m * nu_tilde
     y_cnfctl  = y_base  .+ Y_m  * nu_tilde
     i_cnfctl  = i_base  .+ I_m  * nu_tilde
-    e_cnfctl  = E_m * nu_tilde
+    e_cnfctl  = E_m * nu_tilde   # policy-induced deviation; counterfactual level = e_base .+ e_cnfctl
     ip_cnfctl = ip_base .+ IP_m * nu_tilde
 
     L_pi = λ_pi * sum((pi_cnfctl .- pi_target).^2)
     L_y  = λ_y  * sum((y_cnfctl  .- y_target).^2)
     L_i  = λ_i  * sum((D_anch * i_cnfctl .- d_anchor).^2)
-    L_e  = λ_e  * sum(e_cnfctl.^2)
+    L_e  = λ_e  * sum((e_base .+ e_cnfctl).^2)
 
     return (pi_cnfctl=pi_cnfctl, y_cnfctl=y_cnfctl, i_cnfctl=i_cnfctl,
-            e_cnfctl=e_cnfctl, ip_cnfctl=ip_cnfctl, nu_tilde=nu_tilde,
+            e_cnfctl=e_cnfctl, ip_cnfctl=ip_cnfctl, nu_tilde=nu_tilde, n_bind=n_bind,
             loss=Dict("total"=>L_pi+L_y+L_i+L_e, "pi"=>L_pi, "y"=>L_y, "i"=>L_i, "e"=>L_e))
+end
+
+# min ‖Aν - b‖²  s.t.  Cν ≤ 0, via OSQP. Returns (ν, number of binding constraints).
+function solve_ease_only(A::AbstractMatrix, b::AbstractVector, C::AbstractMatrix)
+    size(C, 1) == 0 && return (A \ b, 0)
+    P = sparse(triu(Matrix(A' * A)))
+    q = -Vector(A' * b)
+    m = OSQP.Model()
+    OSQP.setup!(m; P=P, q=q, A=sparse(Matrix(C)), l=fill(-Inf, size(C, 1)), u=zeros(size(C, 1)),
+                verbose=false, eps_abs=1e-10, eps_rel=1e-10, polish=true, max_iter=200_000)
+    r = OSQP.solve!(m)
+    string(r.info.status) in ("Solved", "Solved_inaccurate") || error("OSQP status $(r.info.status)")
+    ν = r.x
+    return (ν, count(>(-1e-6), C * ν))
 end
 
 function shift_left_with_zero(v::Vector{Float64})
@@ -208,13 +234,13 @@ function cnfctl_flexible_evol(Y, A_list, c,
         pi_base_t = baseline_t[:, cpi_idx]
         y_base_t  = baseline_t[:, gdp_idx]
         i_base_t  = baseline_t[:, fr007_idx]
-        e_base_t  = baseline_t[:, neer_idx]
+        e_base_t  = baseline_t[:, reer_idx]
         ip_base_t = baseline_t[:, ip_idx]
 
         Pi_t = build_two_shock_map(narr_point[:, irf_cpi_idx],   hfi_point[:, irf_cpi_idx],   H_t)
         Y_t  = build_two_shock_map(narr_point[:, irf_gdp_idx],   hfi_point[:, irf_gdp_idx],   H_t)
         I_t  = build_two_shock_map(narr_point[:, irf_fr007_idx], hfi_point[:, irf_fr007_idx], H_t)
-        E_t  = build_two_shock_map(narr_point[:, irf_neer_idx],  hfi_point[:, irf_neer_idx],  H_t)
+        E_t  = build_two_shock_map(narr_point[:, irf_reer_idx],  hfi_point[:, irf_reer_idx],  H_t)
         IP_t = build_two_shock_map(narr_point[:, irf_ip_idx],    hfi_point[:, irf_ip_idx],    H_t)
 
         pi_target_t = pi_target[t_simul:end]
@@ -231,7 +257,7 @@ function cnfctl_flexible_evol(Y, A_list, c,
         res_t = cnfctl_flexible(pi_base_t, y_base_t, i_base_t,
                                 Pi_t, Y_t, I_t, E_t, IP_t, ip_base_t,
                                 pi_target_t, y_target_t, i_hist_last_t,
-                                λ_pi, λ_y, λ_i, λ_e)
+                                λ_pi, λ_y, λ_i, λ_e; e_base=e_base_t)
         last_res = res_t
         last_base = (pi=pi_base_t, y=y_base_t, i=i_base_t, e=e_base_t, ip=ip_base_t)
 
@@ -304,7 +330,7 @@ function save_rule_figure(method::String, sample::String, rule_label::String,
         (idx=cpi_idx,  base=pi_base, cf=pi_cf, tgt=pi_target,  ctitle="CPI YoY (%)"),
         (idx=gdp_idx,  base=y_base,  cf=y_cf,  tgt=y_target,   ctitle="Real GDP YoY (%)"),
         (idx=fr007_idx,base=i_base,  cf=i_cf,  tgt=nothing,    ctitle="FR007 (%)"),
-        (idx=neer_idx, base=e_base,  cf=(e_base .+ e_cf), tgt=nothing, ctitle="NEER YoY (%)"),
+        (idx=reer_idx, base=e_base,  cf=(e_base .+ e_cf), tgt=nothing, ctitle="REER YoY (%)"),
         (idx=ip_idx,   base=ip_base, cf=ip_cf, tgt=nothing,    ctitle="IP YoY (%)"),
     ]
 
@@ -332,7 +358,8 @@ end
 function posterior_bands_flex(pi_base, y_base, i_base, ip_base,
                               narr_draws, hfi_draws, n_draws_irf, fcst_hor,
                               pi_target, y_target, i_hist_last::Float64,
-                              λ_pi, λ_y, λ_i, λ_e)
+                              λ_pi, λ_y, λ_i, λ_e;
+                              e_base::AbstractVector{<:Real}, sign_restrict::Bool=false)
     pi_d = zeros(fcst_hor, n_draws_irf)
     y_d  = zeros(fcst_hor, n_draws_irf)
     i_d  = zeros(fcst_hor, n_draws_irf)
@@ -343,11 +370,12 @@ function posterior_bands_flex(pi_base, y_base, i_base, ip_base,
         Pi_d  = build_two_shock_map(narr_draws[d,:,irf_cpi_idx],   hfi_draws[d,:,irf_cpi_idx],   fcst_hor)
         Y_d   = build_two_shock_map(narr_draws[d,:,irf_gdp_idx],   hfi_draws[d,:,irf_gdp_idx],   fcst_hor)
         I_d   = build_two_shock_map(narr_draws[d,:,irf_fr007_idx], hfi_draws[d,:,irf_fr007_idx], fcst_hor)
-        E_d   = build_two_shock_map(narr_draws[d,:,irf_neer_idx],  hfi_draws[d,:,irf_neer_idx],  fcst_hor)
+        E_d   = build_two_shock_map(narr_draws[d,:,irf_reer_idx],  hfi_draws[d,:,irf_reer_idx],  fcst_hor)
         IP_d  = build_two_shock_map(narr_draws[d,:,irf_ip_idx],    hfi_draws[d,:,irf_ip_idx],    fcst_hor)
         try
             res = cnfctl_flexible(pi_base, y_base, i_base, Pi_d, Y_d, I_d, E_d, IP_d, ip_base,
-                                  pi_target, y_target, i_hist_last, λ_pi, λ_y, λ_i, λ_e)
+                                  pi_target, y_target, i_hist_last, λ_pi, λ_y, λ_i, λ_e;
+                                  e_base=e_base, sign_restrict=sign_restrict)
             pi_d[:,d] = res.pi_cnfctl; y_d[:,d] = res.y_cnfctl
             i_d[:,d]  = res.i_cnfctl;  e_d[:,d] = res.e_cnfctl
             ip_d[:,d] = res.ip_cnfctl
@@ -432,7 +460,7 @@ year_configs = [
 rules = [
     (label="CPI Targeting",       λ_π=1.0, λ_y=0.0, λ_i=1.0, λ_e=0.0),
     (label="CPI + GDP Targeting", λ_π=1.0, λ_y=1.0, λ_i=1.0, λ_e=0.0),
-    (label="CPI + GDP + NEER",    λ_π=1.0, λ_y=1.0, λ_i=1.0, λ_e=1.0),
+    (label="CPI + GDP + REER",    λ_π=1.0, λ_y=1.0, λ_i=1.0, λ_e=1.0),
     (label="More CPI Focused",       λ_π=2.0, λ_y=1.0, λ_i=1.0, λ_e=1.0),
 ]
 
@@ -478,6 +506,7 @@ for yc in year_configs
     n_draws_irf = min(size(narr_draws, 1), size(hfi_draws, 1))
 
     println("IRFs: H=$H_irf, $n_draws_irf paired draws")
+    @assert H_irf + 1 >= length(yc.cfctl_start:Month(1):yc.cfctl_end) "IRF horizon shorter than counterfactual window (A1)" 
 
     # --- Baseline forecast setup ---
     fcst_date_idx = findfirst(d -> d >= yc.cfctl_start, dates_actual)
@@ -498,7 +527,7 @@ for yc in year_configs
     pi_base = baseline_fc[:, cpi_idx]
     y_base  = baseline_fc[:, gdp_idx]
     i_base  = baseline_fc[:, fr007_idx]
-    e_base  = baseline_fc[:, neer_idx]
+    e_base  = baseline_fc[:, reer_idx]
     ip_base = baseline_fc[:, ip_idx]
     println("  i_hist_last = $(i_hist_last),  i_base[1] = $(i_base[1]),  gap = $(i_base[1] - i_hist_last)")
     pi_target = [cpi_target_for_date(d) for d in cnfctl_dates]
@@ -507,7 +536,7 @@ for yc in year_configs
     Pi_m = build_two_shock_map(narr_point[:, irf_cpi_idx],   hfi_point[:, irf_cpi_idx],   fcst_hor)
     Y_m  = build_two_shock_map(narr_point[:, irf_gdp_idx],   hfi_point[:, irf_gdp_idx],   fcst_hor)
     I_m  = build_two_shock_map(narr_point[:, irf_fr007_idx], hfi_point[:, irf_fr007_idx], fcst_hor)
-    E_m  = build_two_shock_map(narr_point[:, irf_neer_idx],  hfi_point[:, irf_neer_idx],  fcst_hor)
+    E_m  = build_two_shock_map(narr_point[:, irf_reer_idx],  hfi_point[:, irf_reer_idx],  fcst_hor)
     IP_m = build_two_shock_map(narr_point[:, irf_ip_idx],    hfi_point[:, irf_ip_idx],    fcst_hor)
 
     println("  Horizon: $fcst_hor months, maps: $(size(Pi_m))")
@@ -526,7 +555,7 @@ for yc in year_configs
 
         res = cnfctl_flexible(pi_base, y_base, i_base, Pi_m, Y_m, I_m, E_m, IP_m, ip_base,
                               pi_target, y_target, i_hist_last,
-                              rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e)
+                              rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base)
 
         println(@sprintf("  Loss: total=%.1f  π=%.1f  y=%.1f  jump=%.1f  e=%.1f",
             res.loss["total"], res.loss["pi"], res.loss["y"], res.loss["i"], res.loss["e"]))
@@ -539,7 +568,7 @@ for yc in year_configs
         bands = posterior_bands_flex(pi_base, y_base, i_base, ip_base,
                     narr_draws, hfi_draws, n_draws_irf, fcst_hor,
                     pi_target, y_target, i_hist_last,
-                    rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e)
+                    rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base)
 
         println("\n", "#"^60)
         println("# $(rule.label)  |  cfctl $(cfctl_year) → sample $(yc.sample) [evol]")
@@ -589,10 +618,138 @@ for yc in year_configs
 
     end
 
+
+    # =========================================================================
+    # A4 diagnostics (robustness outputs only): ease-only solve, CPI-IRF
+    # truncation bound, shock-size table, policy-induced effects.
+    # =========================================================================
+    ROB_DIR = robustness_dir(yc.sample)
+
+    # (c) Zero the leading horizons where the point CPI IRF is positive (price puzzle).
+    lead_pos(v) = (j = findfirst(<=(0.0), v); j === nothing ? length(v) : j - 1)
+    k_narr = lead_pos(narr_point[:, irf_cpi_idx])
+    k_hfi  = lead_pos(hfi_point[:, irf_cpi_idx])
+    println("\n[A4] CPI-IRF truncation: narrative first $k_narr horizons, HFI first $k_hfi horizons set to 0")
+    narr_point_tr = copy(narr_point); narr_point_tr[1:k_narr, irf_cpi_idx] .= 0.0
+    hfi_point_tr  = copy(hfi_point);  hfi_point_tr[1:k_hfi, irf_cpi_idx]  .= 0.0
+    narr_draws_tr = copy(narr_draws); narr_draws_tr[:, 1:k_narr, irf_cpi_idx] .= 0.0
+    hfi_draws_tr  = copy(hfi_draws);  hfi_draws_tr[:, 1:k_hfi, irf_cpi_idx]  .= 0.0
+    Pi_tr = build_two_shock_map(narr_point_tr[:, irf_cpi_idx], hfi_point_tr[:, irf_cpi_idx], fcst_hor)
+
+    # Historical shock series (pp of FR007) for the shock-size comparison.
+    narr_hist = Float64.(narr_data["shock_series"])
+    _hfi_df = CSV.read(joinpath(DERIVED_DIR, "hfi_core_data.csv"), DataFrame)
+    _hfi_df.date = Date.(_hfi_df.date)
+    _smp = SAMPLES[findfirst(s -> s.label == yc.sample, SAMPLES)]
+    _hv = [x for (d, x) in zip(_hfi_df.date, _hfi_df.shock_policy_change)
+           if !ismissing(x) && !isnan(x) && _smp.start_date <= d <= _smp.end_date]
+    hfi_hist = Float64.(_hv)
+    hfi_hist_nz = filter(!=(0.0), hfi_hist)
+    rms(v) = sqrt(mean(v .^ 2))
+
+    eff_rows = DataFrame()
+    size_rows = DataFrame()
+    a4_store = Dict{String, Any}()
+    idx25 = findall(d -> year(d) == 2025, cnfctl_dates)
+
+    for rr in rule_results
+        rule = rr.rule
+        specs = Dict{String, Any}()
+        specs["unrestricted"] = rr.scenario_res
+        specs["signrestr"] = cnfctl_flexible(pi_base, y_base, i_base, Pi_m, Y_m, I_m, E_m, IP_m, ip_base,
+                                 pi_target, y_target, i_hist_last,
+                                 rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base, sign_restrict=true)
+        specs["cpitrunc"] = cnfctl_flexible(pi_base, y_base, i_base, Pi_tr, Y_m, I_m, E_m, IP_m, ip_base,
+                                 pi_target, y_target, i_hist_last,
+                                 rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base)
+        # For truncated spec, the CPI path is evaluated with the truncated map (that is the bound).
+        println(@sprintf("[A4] %-22s ease-only: %d binding constraints", rule.label, specs["signrestr"].n_bind))
+
+        bands_sr = posterior_bands_flex(pi_base, y_base, i_base, ip_base,
+                    narr_draws, hfi_draws, n_draws_irf, fcst_hor,
+                    pi_target, y_target, i_hist_last,
+                    rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base, sign_restrict=true)
+        bands_tr = posterior_bands_flex(pi_base, y_base, i_base, ip_base,
+                    narr_draws_tr, hfi_draws_tr, n_draws_irf, fcst_hor,
+                    pi_target, y_target, i_hist_last,
+                    rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e; e_base=e_base)
+        a4_store[rule.label] = (specs=specs, bands_sr=bands_sr, bands_tr=bands_tr, bands_un=rr.scenario_bands)
+
+        for (spec, r) in specs
+            ν = r.nu_tilde; T = fcst_hor
+            νn = ν[1:T]; νh = ν[T+1:2T]
+            d_pi = r.pi_cnfctl .- pi_base; d_y = r.y_cnfctl .- y_base
+            d_i = r.i_cnfctl .- i_base;    d_e = r.e_cnfctl
+            push!(eff_rows, (sample=yc.sample, rule=rule.label, spec=spec,
+                cpi=mean(r.pi_cnfctl), gdp=mean(r.y_cnfctl), fr007=mean(r.i_cnfctl), reer=mean(e_base .+ d_e),
+                d_cpi=mean(d_pi), d_gdp=mean(d_y), d_fr007=mean(d_i), d_reer=mean(d_e),
+                d_cpi_2025=mean(d_pi[idx25]), d_fr007_2025=mean(d_i[idx25]),
+                base_cpi=mean(pi_base), base_fr007=mean(i_base), n_bind=r.n_bind,
+                loss=r.loss["total"]); cols=:union)
+            push!(size_rows, (sample=yc.sample, rule=rule.label, spec=spec,
+                narr_maxabs=maximum(abs.(νn)), narr_rms=rms(νn),
+                hfi_maxabs=maximum(abs.(νh)), hfi_rms=rms(νh),
+                hist_narr_sd=std(narr_hist), hist_narr_maxabs=maximum(abs.(narr_hist)),
+                hist_hfi_sd=std(hfi_hist), hist_hfi_sd_nonzero=std(hfi_hist_nz),
+                hist_hfi_maxabs=maximum(abs.(hfi_hist)),
+                narr_maxabs_over_hist_sd=maximum(abs.(νn)) / std(narr_hist),
+                hfi_maxabs_over_hist_sd_nonzero=maximum(abs.(νh)) / std(hfi_hist_nz)); cols=:union)
+        end
+
+        for (spec, method) in (("signrestr", "signrestr"), ("cpitrunc", "cpitrunc"))
+            r = specs[spec]
+            save_rule_figure(method, yc.sample, rule.label,
+                hist_dates, hist_data, actual_dates_window, actual_data,
+                cnfctl_dates, pi_target, y_target,
+                pi_base, y_base, i_base, e_base, ip_base,
+                r.pi_cnfctl, r.y_cnfctl, r.i_cnfctl, r.e_cnfctl, r.ip_cnfctl,
+                ROB_DIR)
+        end
+    end
+
+    CSV.write(joinpath(ROB_DIR, "a4_policy_effects_s$(yc.sample).csv"), eff_rows)
+    CSV.write(joinpath(ROB_DIR, "a4_shock_size_s$(yc.sample).csv"), size_rows)
+
+    # Comparison figure: rows = main rules, cols = CPI / FR007 / REER.
+    let rr_main = [rr for rr in rule_results if rr.rule.label != "More CPI Focused"]
+        nR = length(rr_main)
+        figA = plot(layout=(nR, 3), size=(1500, 380 * nR), margin=5Plots.mm,
+                    plot_title="A4 diagnostics | sample $(yc.sample)")
+        cols_spec = [
+            (k=:pi, base=pi_base, tgt=pi_target, idx=cpi_idx,   title="CPI YoY (%)"),
+            (k=:i,  base=i_base,  tgt=nothing,   idx=fr007_idx, title="FR007 (%)"),
+            (k=:e,  base=e_base,  tgt=nothing,   idx=reer_idx,  title="REER YoY (%)"),
+        ]
+        for (ri, rr) in enumerate(rr_main)
+            st = a4_store[rr.rule.label]
+            for (ci, cs) in enumerate(cols_spec)
+                sp = (ri - 1) * 3 + ci
+                path(r) = cs.k == :pi ? r.pi_cnfctl : cs.k == :i ? r.i_cnfctl : e_base .+ r.e_cnfctl
+                bnd(b, s) = getproperty(b, Symbol(string(cs.k), "_", s))
+                eadd = cs.k == :e ? e_base : zeros(fcst_hor)
+                plot!(figA[sp], vcat(hist_dates, actual_dates_window), vcat(hist_data, actual_data)[:, cs.idx],
+                      color=:black, lw=2, label=(sp == 1 ? "Data" : ""))
+                plot!(figA[sp], cnfctl_dates, cs.base, color=:gray, ls=:dash, lw=1.5, label=(sp == 1 ? "Baseline" : ""))
+                cs.tgt === nothing || plot!(figA[sp], cnfctl_dates, cs.tgt, color=:red, ls=:dot, lw=1.5, label=(sp == 1 ? "Target" : ""))
+                plot!(figA[sp], cnfctl_dates, bnd(st.bands_sr, "lb") .+ eadd,
+                      fillrange=bnd(st.bands_sr, "ub") .+ eadd, fillalpha=0.2, lw=0, color=:darkorange, label="")
+                plot!(figA[sp], cnfctl_dates, path(st.specs["unrestricted"]), color=RGB(0.45, 0.62, 0.70), lw=2.5,
+                      label=(sp == 1 ? "Unrestricted" : ""))
+                plot!(figA[sp], cnfctl_dates, path(st.specs["signrestr"]), color=:darkorange, lw=2.5,
+                      label=(sp == 1 ? "Ease-only" : ""))
+                plot!(figA[sp], cnfctl_dates, path(st.specs["cpitrunc"]), color=:purple, lw=2, ls=:dashdot,
+                      label=(sp == 1 ? "CPI-IRF truncated" : ""))
+                hline!(figA[sp], [0], color=:gray, ls=:dot, alpha=0.3, label="")
+                title!(figA[sp], ci == 1 ? "$(rr.rule.label): $(cs.title)" : cs.title)
+            end
+        end
+        savefig(figA, joinpath(ROB_DIR, "a4_diagnostics_s$(yc.sample).png"))
+    end
+
     # Main figures exclude "More CPI Focused"; it is shown in a dedicated comparison figure below.
     main_rule_results = [rr for rr in rule_results if rr.rule.label != "More CPI Focused"]
 
-    # --- Build combined n_rules×5 figure (rows=rules, cols=CPI/GDP/FR007/NEER/IP) ---
+    # --- Build combined n_rules×5 figure (rows=rules, cols=CPI/GDP/FR007/REER/IP) ---
     blue  = RGB(0.45, 0.62, 0.70)
     lblue = RGB(0.45, 0.62, 0.70)
     n_cols = 5
@@ -605,12 +762,12 @@ for yc in year_configs
     all_plot_dates = vcat(hist_dates, actual_dates_window)
     all_plot_data  = vcat(hist_data, actual_data)
 
-    # Columns: CPI, GDP, FR007, NEER, IP
+    # Columns: CPI, GDP, FR007, REER, IP
     col_vars = [
         (idx=cpi_idx,   cnfctl=:pi_cnfctl, med=:pi_med, base=pi_base, e_adj=false, lb=:pi_lb, ub=:pi_ub, tgt=pi_target,  col_title="CPI YoY (%)"),
         (idx=gdp_idx,   cnfctl=:y_cnfctl,  med=:y_med,  base=y_base,  e_adj=false, lb=:y_lb,  ub=:y_ub,  tgt=y_target,   col_title="Real GDP YoY (%)"),
         (idx=fr007_idx, cnfctl=:i_cnfctl,  med=:i_med,  base=i_base,  e_adj=false, lb=:i_lb,  ub=:i_ub,  tgt=nothing,    col_title="FR007 (%)"),
-        (idx=neer_idx,  cnfctl=:e_cnfctl,  med=:e_med,  base=e_base,  e_adj=true,  lb=:e_lb,  ub=:e_ub,  tgt=nothing,    col_title="NEER YoY (%)"),
+        (idx=reer_idx,  cnfctl=:e_cnfctl,  med=:e_med,  base=e_base,  e_adj=true,  lb=:e_lb,  ub=:e_ub,  tgt=nothing,    col_title="REER YoY (%)"),
         (idx=ip_idx,    cnfctl=:ip_cnfctl, med=:ip_med, base=ip_base, e_adj=false, lb=:ip_lb, ub=:ip_ub, tgt=nothing,    col_title="IP YoY (%)"),
     ]
 
@@ -636,7 +793,7 @@ for yc in year_configs
             # 68% posterior bands
             bd_lb = getfield(rr.scenario_bands, cv.lb)
             bd_ub = getfield(rr.scenario_bands, cv.ub)
-            # For NEER, bands are deviations from baseline — add e_base
+            # For REER, bands are deviations from baseline — add e_base
             if cv.e_adj
                 bd_lb = cv.base .+ bd_lb
                 bd_ub = cv.base .+ bd_ub
@@ -729,12 +886,12 @@ for yc in year_configs
         println("  Saved: $fname_r")
     end
 
-    # --- Additional comparison figure: CPI+GDP+NEER vs More CPI Focused ---
-    wanted_labels = Set(["CPI + GDP + NEER", "More CPI Focused"])
+    # --- Additional comparison figure: CPI+GDP+REER vs More CPI Focused ---
+    wanted_labels = Set(["CPI + GDP + REER", "More CPI Focused"])
     cmp_results = [rr for rr in rule_results if rr.rule.label in wanted_labels]
 
     if length(cmp_results) == 2
-        label_order = Dict("CPI + GDP + NEER" => 1, "More CPI Focused" => 2)
+        label_order = Dict("CPI + GDP + REER" => 1, "More CPI Focused" => 2)
         sort!(cmp_results, by = rr -> label_order[rr.rule.label])
 
         fig_cmp = plot(layout=(2, n_cols), size=(2200, 700), margin=6Plots.mm,
@@ -809,7 +966,7 @@ for yc in year_configs
         println("  Warning: comparison figure skipped (required rules not found).")
     end
 
-    # --- Build combined n_rulesx5 figure for evol (rows=rules, cols=CPI/GDP/FR007/NEER/IP) ---
+    # --- Build combined n_rulesx5 figure for evol (rows=rules, cols=CPI/GDP/FR007/REER/IP) ---
     fig_evol = plot(layout=(n_rules, n_cols), size=(2200, 250 * n_rules + 50), margin=6Plots.mm,
         plot_title="Counterfactual EVOL from $(cfctl_year) — sample $(yc.sample)")
 

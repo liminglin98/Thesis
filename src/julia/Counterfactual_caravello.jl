@@ -7,13 +7,13 @@ const gdp_idx = 1
 const ip_idx = 2
 const cpi_idx = 3
 const fr007_idx = 4
-const neer_idx = 6
+const reer_idx = 6
 
-# IRF ordering (RR/HFI): GDP, CPI, FR007, NEER, IP
+# IRF ordering (RR/HFI): GDP, CPI, FR007, REER, IP
 const irf_gdp_idx = 1
 const irf_cpi_idx = 2
 const irf_fr007_idx = 3
-const irf_neer_idx = 4
+const irf_reer_idx = 4
 const irf_ip_idx = 5
 
 function cpi_target_for_year(yr::Int)
@@ -55,7 +55,7 @@ function forecast_from_date(Y, A_list, c, start_idx, H_fc)
 end
 
 function build_transmission_map(irf_col::AbstractVector{<:Real}, T_hor::Int)
-    S = min(T_hor, length(irf_col))
+    S = T_hor  # shocks may occur on every counterfactual date (A1 fix)
     M = zeros(T_hor, S)
     for s in 1:S, h in s:T_hor
         lag = h - s + 1
@@ -144,13 +144,13 @@ function cnfctl_caravello_flexible(Y, A_list, c,
     Pi_m = build_two_shock_map(narr_point[:, irf_cpi_idx], hfi_point[:, irf_cpi_idx], T_hor)
     Y_m = build_two_shock_map(narr_point[:, irf_gdp_idx], hfi_point[:, irf_gdp_idx], T_hor)
     I_m = build_two_shock_map(narr_point[:, irf_fr007_idx], hfi_point[:, irf_fr007_idx], T_hor)
-    E_m = build_two_shock_map(narr_point[:, irf_neer_idx], hfi_point[:, irf_neer_idx], T_hor)
+    E_m = build_two_shock_map(narr_point[:, irf_reer_idx], hfi_point[:, irf_reer_idx], T_hor)
 
     baseline = forecast_from_date(Y, A_list, c, fcst_date_idx - 1, T_hor)
     pi_x = baseline[:, cpi_idx]
     y_x = baseline[:, gdp_idx]
     i_x = baseline[:, fr007_idx]
-    e_x = baseline[:, neer_idx]
+    e_x = baseline[:, reer_idx]
 
     cf_dates = [cf_start + Month(h - 1) for h in 1:T_hor]
     pi_target = [cpi_target_for_date(d) for d in cf_dates]
@@ -190,7 +190,7 @@ function save_caravello_scenario_figure(sample::String, cf_start::Date,
         (idx=cpi_idx, base=pi_base, car=pi_car, flex=pi_flex, tgt=pi_target, ctitle="CPI YoY (%)"),
         (idx=gdp_idx, base=y_base, car=y_car, flex=y_flex, tgt=y_target, ctitle="Real GDP YoY (%)"),
         (idx=fr007_idx, base=i_base, car=i_car, flex=i_flex, tgt=nothing, ctitle="FR007 (%)"),
-        (idx=neer_idx, base=e_base, car=e_car, flex=e_flex, tgt=nothing, ctitle="NEER YoY (%)"),
+        (idx=reer_idx, base=e_base, car=e_car, flex=e_flex, tgt=nothing, ctitle="REER YoY (%)"),
         (idx=ip_idx, base=ip_base, car=ip_car, flex=ip_flex, tgt=nothing, ctitle="IP YoY (%)"),
     ]
 
@@ -220,7 +220,7 @@ function run_minimal_test()
     sample = "2022"
     cf_start = Date(2023, 1, 1)
     cf_end = Date(2025, 12, 1)
-    rule_label = "CPI + GDP + NEER"
+    rule_label = "CPI + GDP + REER"
 
     println("="^70)
     println("Caravello-style counterfactual test")
@@ -246,7 +246,7 @@ function run_minimal_test()
     df = CSV.read(joinpath(DERIVED_DIR, "china_longterm_data.csv"), DataFrame)
     df.date = Date.(df.date)
     sort!(df, :date)
-    syms = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :FR007, :M2_growth, :neer_yoy, :US_IP_yoy]
+    syms = [:realgdp_monthly_yoy, :IP_yoy, :cpi, :FR007, :M2_growth, :reer_yoy, :US_IP_yoy]
     df = dropmissing(df, syms)
 
     dates_actual = df.date
@@ -260,7 +260,7 @@ function run_minimal_test()
     pi_base = baseline_fc[:, cpi_idx]
     y_base = baseline_fc[:, gdp_idx]
     i_base = baseline_fc[:, fr007_idx]
-    e_base = baseline_fc[:, neer_idx]
+    e_base = baseline_fc[:, reer_idx]
     ip_base = baseline_fc[:, ip_idx]
 
     T_actual_avail = min(fcst_hor, size(Y_actual, 1) - fcst_date_idx + 1)
@@ -300,11 +300,11 @@ function run_minimal_test()
 
         IP_m = build_two_shock_map(narr_point[:, irf_ip_idx], hfi_point[:, irf_ip_idx], fcst_hor)
 
-        # Caravello solver now returns explicit NEER path.
+        # Caravello solver now returns explicit REER path.
         e_car = car.e_cnfctl
         ip_car = ip_base - IP_m * car.d
 
-        # Existing flexible output stores NEER as deviation; IP already level.
+        # Existing flexible output stores REER as deviation; IP already level.
         e_flex = e_base .+ existing_res.e_cnfctl
         ip_flex = existing_res.ip_cnfctl
 
