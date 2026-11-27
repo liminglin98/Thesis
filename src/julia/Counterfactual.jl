@@ -374,6 +374,29 @@ function save_rule_figure(method::String, sample::String, rule_label::String,
     return fpath
 end
 
+# Per-draw policy-induced effects, averaged over the window (and over 2025), so that
+# bands refer to the average effect rather than month-by-month quantiles.
+# Columns: avg ΔCPI, avg ΔCPI in 2025, avg ΔFR007, avg ΔGDP (NaN if the solve failed).
+function effect_draws(pi_bx, y_bx, i_bx, ip_bx, narr_draws, hfi_draws, n_draws_irf, fcst_hor,
+                      pi_tx, y_tx, i_hist_last, λ_pi, λ_y, λ_i, λ_e;
+                      e_base, idx25, sign_restrict::Bool=false, ν_scale, λ_ν)
+    Tx = length(pi_bx); R = 1:fcst_hor
+    out = fill(NaN, n_draws_irf, 4)
+    for d in 1:n_draws_irf
+        m(j) = build_two_shock_map(narr_draws[d,:,j], hfi_draws[d,:,j], Tx, fcst_hor)
+        try
+            r = cnfctl_flexible(pi_bx, y_bx, i_bx, m(irf_cpi_idx), m(irf_gdp_idx), m(irf_fr007_idx),
+                                m(irf_reer_idx), m(irf_ip_idx), ip_bx, pi_tx, y_tx, i_hist_last,
+                                λ_pi, λ_y, λ_i, λ_e; e_base=e_base, sign_restrict=sign_restrict,
+                                ν_scale=ν_scale, λ_ν=λ_ν, n_report=fcst_hor)
+            dπ = r.pi_cnfctl .- pi_bx[R]
+            out[d, :] = [mean(dπ), mean(dπ[idx25]), mean(r.i_cnfctl .- i_bx[R]), mean(r.y_cnfctl .- y_bx[R])]
+        catch
+        end
+    end
+    return out
+end
+
 function nanquantile(X::Matrix{Float64}, q::Float64)
     [let v = filter(!isnan, X[t,:]); isempty(v) ? NaN : quantile(v, q) end
      for t in 1:size(X,1)]
@@ -772,6 +795,31 @@ for yc in year_configs
 
     CSV.write(joinpath(ROB_DIR, "a4_policy_effects_s$(yc.sample).csv"), eff_rows)
     CSV.write(joinpath(ROB_DIR, "a4_shock_size_s$(yc.sample).csv"), size_rows)
+
+    # Posterior bands of the window-average policy-induced CPI effect, vs the CPI gap.
+    let band_rows = DataFrame(), gap = mean(pi_target .- pi_base), gap25 = mean((pi_target .- pi_base)[idx25])
+        q(v, p) = (w = filter(!isnan, v); isempty(w) ? NaN : quantile(w, p))
+        for rr in rule_results, (spec, ND, HD, sr) in (("unrestricted", narr_draws, hfi_draws, false),
+                                                        ("signrestr",    narr_draws, hfi_draws, true),
+                                                        ("cpitrunc",     narr_draws_tr, hfi_draws_tr, false))
+            rule = rr.rule
+            E = effect_draws(pi_bx, y_bx, i_bx, ip_bx, ND, HD, n_draws_irf, fcst_hor,
+                             pi_tx, y_tx, i_hist_last, rule.λ_π, rule.λ_y, rule.λ_i, rule.λ_e;
+                             e_base=e_bx, idx25=idx25, sign_restrict=sr, ν_scale=ν_scale, λ_ν=LAMBDA_NU)
+            v = E[:, 1]; v25 = E[:, 2]; nv = count(!isnan, v)
+            push!(band_rows, (sample=yc.sample, rule=rule.label, spec=spec, valid_draws=nv,
+                cpi_gap=gap, d_cpi_p05=q(v,0.05), d_cpi_p16=q(v,0.16), d_cpi_p50=q(v,0.50),
+                d_cpi_p84=q(v,0.84), d_cpi_p95=q(v,0.95),
+                share_gap_p50=q(v,0.50)/gap, share_gap_p84=q(v,0.84)/gap, share_gap_p95=q(v,0.95)/gap,
+                prob_close_half_gap=count(x -> !isnan(x) && x >= gap/2, v) / max(nv, 1),
+                cpi_gap_2025=gap25, d_cpi25_p16=q(v25,0.16), d_cpi25_p50=q(v25,0.50), d_cpi25_p84=q(v25,0.84),
+                d_fr007_p16=q(E[:,3],0.16), d_fr007_p50=q(E[:,3],0.50), d_fr007_p84=q(E[:,3],0.84),
+                d_gdp_p50=q(E[:,4],0.50)); cols=:union)
+            println(@sprintf("[bands] %-20s %-12s ΔCPI p16/p50/p84 = %+.2f / %+.2f / %+.2f   gap = %.2f",
+                rule.label, spec, q(v,0.16), q(v,0.50), q(v,0.84), gap))
+        end
+        CSV.write(joinpath(ROB_DIR, "a4_effect_bands_s$(yc.sample).csv"), band_rows)
+    end
 
     # Comparison figure: rows = main rules, cols = CPI / FR007 / REER.
     let rr_main = [rr for rr in rule_results if rr.rule.label != "More CPI Focused"]
