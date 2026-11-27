@@ -623,7 +623,7 @@ for yc in year_configs
     # A4 diagnostics (robustness outputs only): ease-only solve, CPI-IRF
     # truncation bound, shock-size table, policy-induced effects.
     # =========================================================================
-    ROB_DIR = robustness_dir(yc.sample)
+    ROB_DIR = joinpath(output_dir("main_results"), "a4_diagnostics", yc.sample); mkpath(ROB_DIR)
 
     # (c) Zero the leading horizons where the point CPI IRF is positive (price puzzle).
     lead_pos(v) = (j = findfirst(<=(0.0), v); j === nothing ? length(v) : j - 1)
