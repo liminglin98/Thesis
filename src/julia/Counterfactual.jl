@@ -6,7 +6,7 @@
 # Following Wolf et al. (2025) — loss function counterfactual
 #
 # Method: minimize weighted loss L with anchored FR007 smoothing, solved in closed form.
-#   L = λ_π ‖π - π*‖² + λ_y ‖y - y*‖² + λ_i ‖D_anch i - d_anchor‖² + λ_e ‖e_base + E_m ν‖²
+#   L = λ_π ‖π - π*‖² + λ_y ‖y - y*‖² + λ_i ‖D_anch i - d_anchor‖² + λ_e ‖E_m ν‖²   (policy-induced REER y/y deviation from baseline)
 #   (e = REER YoY, already a change measure; target 0 = no y/y appreciation/depreciation)
 #
 # Three targeting rules (all include anchored FR007 smoothing):
@@ -153,8 +153,9 @@ function cnfctl_flexible(pi_base, y_base, i_base,
     sq_pi = sqrt(λ_pi); sq_y = sqrt(λ_y); sq_i = sqrt(λ_i); sq_e = sqrt(λ_e)
 
     A_stack = vcat(sq_pi * Pi_m, sq_y * Y_m, sq_i * A_i, sq_e * E_m)
-    # REER target is zero YoY change for the counterfactual path e_base + E_m ν (A2 fix).
-    b_stack = vcat(sq_pi * gap_pi, sq_y * gap_y, sq_i * gap_i, sq_e * (0.0 .- e_base))
+    # REER term penalizes only the policy-induced y/y deviation E_m ν (target 0), i.e.
+    # exchange-rate instability created by policy itself; baseline REER movements are not penalized.
+    b_stack = vcat(sq_pi * gap_pi, sq_y * gap_y, sq_i * gap_i, sq_e * zeros(T))
 
     if sign_restrict
         # A4(b): ease-only. Policy-induced FR007 deviation ≤ 0 in months where baseline CPI < target.
@@ -167,13 +168,13 @@ function cnfctl_flexible(pi_base, y_base, i_base,
     pi_cnfctl = pi_base .+ Pi_m * nu_tilde
     y_cnfctl  = y_base  .+ Y_m  * nu_tilde
     i_cnfctl  = i_base  .+ I_m  * nu_tilde
-    e_cnfctl  = E_m * nu_tilde   # policy-induced deviation; counterfactual level = e_base .+ e_cnfctl
+    e_cnfctl  = E_m * nu_tilde   # policy-induced deviation; counterfactual path = e_base .+ e_cnfctl
     ip_cnfctl = ip_base .+ IP_m * nu_tilde
 
     L_pi = λ_pi * sum((pi_cnfctl .- pi_target).^2)
     L_y  = λ_y  * sum((y_cnfctl  .- y_target).^2)
     L_i  = λ_i  * sum((D_anch * i_cnfctl .- d_anchor).^2)
-    L_e  = λ_e  * sum((e_base .+ e_cnfctl).^2)
+    L_e  = λ_e  * sum(e_cnfctl.^2)
 
     return (pi_cnfctl=pi_cnfctl, y_cnfctl=y_cnfctl, i_cnfctl=i_cnfctl,
             e_cnfctl=e_cnfctl, ip_cnfctl=ip_cnfctl, nu_tilde=nu_tilde, n_bind=n_bind,
