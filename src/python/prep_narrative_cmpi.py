@@ -358,11 +358,11 @@ def main():
     sample_end = gdp_monthly_df["date"].max()
     cmpi_panel_df = build_cmpi_monthly_panel(sample_start, sample_end)
     cmpi_df = cmpi_panel_df[["date", "cmpi", "cmpi_n_indicators"]]
-    neer_df = pd.read_csv(
+    reer_df = pd.read_csv(
         RAW_DIR / "RBCNBIS_PC1.csv", encoding="gbk", sep=",", header=0, index_col=0, engine="python"
     )
-    neer_df = neer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "neer_yoy"})
-    neer_df["date"] = pd.to_datetime(neer_df["date"], errors="coerce")
+    reer_df = reer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "reer_yoy"})
+    reer_df["date"] = pd.to_datetime(reer_df["date"], errors="coerce")
 
     romer_df = reduce(
         lambda left, right: pd.merge(left, right, on="date", how="outer"),
@@ -375,7 +375,7 @@ def main():
             cpr_df[["date", "CNYUSDCPR"]],
             ip_df[["date", "IP_yoy"]],
             cmpi_df[["date", "cmpi", "cmpi_n_indicators"]],
-            neer_df[["date", "neer_yoy"]],
+            reer_df[["date", "reer_yoy"]],
         ]
     ).sort_values("date").reset_index(drop=True)
 

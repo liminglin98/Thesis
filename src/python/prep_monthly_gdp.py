@@ -268,20 +268,20 @@ def load_real_gdp():
     return gdp_df
 
 
-def load_neer():
-    neer_df = pd.read_csv(
+def load_reer():
+    reer_df = pd.read_csv(
         RAW_DIR / "RBCNBIS_PC1.csv", encoding="gbk", sep=",", header=0, index_col=0, engine="python"
     )
-    neer_df = neer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "neer_yoy"})
-    neer_df["date"] = pd.to_datetime(neer_df["date"], errors="coerce")
-    return neer_df
+    reer_df = reer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "reer_yoy"})
+    reer_df["date"] = pd.to_datetime(reer_df["date"], errors="coerce")
+    return reer_df
 
 
 # ---------------------------------------------------------------------------
 # Combine and run Stock-Watson
 # ---------------------------------------------------------------------------
 
-def combine_monthly(cpi_df, gov_df, proxyfai_df, trade_df, consump_df, spot_df, neer_df, gdp_df):
+def combine_monthly(cpi_df, gov_df, proxyfai_df, trade_df, consump_df, spot_df, reer_df, gdp_df):
     gdp_monthly_df = reduce(
         lambda left, right: pd.merge(left, right, on="date", how="outer"),
         [
@@ -291,7 +291,7 @@ def combine_monthly(cpi_df, gov_df, proxyfai_df, trade_df, consump_df, spot_df, 
             trade_df[["date", "trade balance"]],
             consump_df[["date", "current consumption"]],
             spot_df[["date", "CNYUSDSpot"]],
-            neer_df[["date", "neer_yoy"]],
+            reer_df[["date", "reer_yoy"]],
         ]
     ).sort_values("date").reset_index(drop=True)
 
@@ -538,9 +538,9 @@ def main():
     gov_df = load_government()
     cpi_df = load_cpi()
     gdp_df = load_real_gdp()
-    neer_df = load_neer()
+    reer_df = load_reer()
 
-    gdp_monthly_df = combine_monthly(cpi_df, gov_df, proxyfai_df, trade_df, consump_df, spot_df, neer_df, gdp_df)
+    gdp_monthly_df = combine_monthly(cpi_df, gov_df, proxyfai_df, trade_df, consump_df, spot_df, reer_df, gdp_df)
     gdp_monthly_df = prepare_and_run(gdp_monthly_df, break_year=None)
 
     # Save intermediate result for downstream scripts

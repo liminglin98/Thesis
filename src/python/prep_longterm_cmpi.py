@@ -50,11 +50,11 @@ def main():
     m2_df = load_m2()
     usip_df = load_us_ip()
 
-    neer_df = pd.read_csv(
+    reer_df = pd.read_csv(
         RAW_DIR / "RBCNBIS_PC1.csv", encoding="gbk", sep=",", header=0, index_col=0, engine="python"
     )
-    neer_df = neer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "neer_yoy"})
-    neer_df["date"] = pd.to_datetime(neer_df["date"], errors="coerce")
+    reer_df = reer_df.reset_index().rename(columns={"observation_date": "date", "RBCNBIS_PC1": "reer_yoy"})
+    reer_df["date"] = pd.to_datetime(reer_df["date"], errors="coerce")
 
     ltp_df = reduce(
         lambda left, right: pd.merge(left, right, on="date", how="outer"),
@@ -64,7 +64,7 @@ def main():
             ip_df[["date", "IP_yoy"]],
             m2_df[["date", "M2_growth"]],
             usip_df[["date", "US_IP_yoy"]],
-            neer_df[["date", "neer_yoy"]],
+            reer_df[["date", "reer_yoy"]],
         ]
     ).sort_values("date").reset_index(drop=True)
 
