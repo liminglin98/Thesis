@@ -15,7 +15,7 @@ var_labels = ["Real GDP Growth", "CPI", "FR007", "Real Effective Exchange Rate",
 
 n          = length(var_syms)
 p          = 6    # lags
-H          = 36   # IRF horizon
+H          = 48   # IRF horizon
 
 gdp_col    = findfirst(==(:realgdp_monthly_yoy), var_syms)
 policy_col = findfirst(==(:FR007), var_syms)
@@ -156,7 +156,7 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
         println("\n--- $(var_labels[j]) ---")
         println(@sprintf("  %4s  %8s  %8s  [%8s, %8s]  [%8s, %8s]",
             "h", "Median", "Point", "68lo", "68hi", "90lo", "90hi"))
-        for h in [0, 1, 3, 6, 9, 12, 18, 24, 36]
+        for h in [0, 1, 3, 6, 9, 12, 18, 24, 36, 48]
             h > H && continue
             println(@sprintf("  %4d  %+8.4f  %+8.4f  [%+8.4f, %+8.4f]  [%+8.4f, %+8.4f]",
                 h, irf_median[h+1,j], irf[h+1,j],

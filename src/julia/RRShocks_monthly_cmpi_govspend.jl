@@ -239,7 +239,7 @@ z_full = Vector(df_bvar[:, :policy_residual])
 T_raw  = size(Y_full, 1)
 
 p = 6
-H = 36
+H = 48
 
 gdp_col    = findfirst(==(:realgdp_monthly_yoy), var_syms)
 policy_col = findfirst(==(:cmpi), var_syms)
@@ -391,7 +391,7 @@ for j in 1:n
     println("\n--- $(var_labels[j]) ---")
     println(@sprintf("  %4s  %8s  %8s  [%8s, %8s]  [%8s, %8s]",
         "h", "Median", "Point", "68lo", "68hi", "90lo", "90hi"))
-    for h in [0, 1, 3, 6, 9, 12, 18, 24, 36]
+    for h in [0, 1, 3, 6, 9, 12, 18, 24, 36, 48]
         if h <= H
             println(@sprintf("  %4d  %+8.4f  %+8.4f  [%+8.4f, %+8.4f]  [%+8.4f, %+8.4f]",
                 h, irf_median[h+1, j], irf[h+1, j],
