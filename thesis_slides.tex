@@ -29,7 +29,7 @@
 
 % ─── Title page metadata ────────────────────────────────────────────────────
 \title{Rule-Based Monetary Policy in China}
-\subtitle{A Counterfactual Analysis Using the Caravello et al.\ (2025) Framework}
+\subtitle{A Counterfactual Analysis Using the Caravello et al.\ (2026) Framework}
 \author{Liming Lin}
 \institute{Sciences Po Paris \\ \small Supervisor: Paul Bouscasse\\
 \small Jury: Paul Bouscasse, Axelle Ferrière}
@@ -87,7 +87,7 @@ period?
 
 \begin{frame}{Methodology Roadmap}
 
-Following Caravello, McKay \& Wolf (2025), the empirics-only counterfactual
+Following Caravello, McKay \& Wolf (2026), the empirics-only counterfactual
 requires \textbf{four building blocks}:
 
 \vspace{0.6em}
@@ -132,7 +132,7 @@ requires \textbf{four building blocks}:
   \item Block (4) solves for the shock sequence that moves the baseline
         toward alternative paths, subject to a multi-objective
         loss function.
-  \item Using Caravello et al. 2025's framework, instead of traditional counterfactuals based on structural models like DSGE, allows us to avoid the strong assumptions about the underlying economic structure, especially given the unique features of the Chinese institutional and economic environment. 
+  \item Using Caravello et al.\ 2026's framework, instead of traditional counterfactuals based on structural models like DSGE, allows us to avoid the strong assumptions about the underlying economic structure, especially given the unique features of the Chinese institutional and economic environment. 
 \end{itemize}
 
 \end{frame}
@@ -318,11 +318,12 @@ Counterfactual paths are baseline plus transmission:
 = \lambda_\pi \|\tilde\pi - \pi^*\|^2
 + \lambda_y \|\tilde y - y^*\|^2
 + \lambda_i \|\tilde i - \tilde i_{t-1}\|^2
-+ \lambda_e \|\tilde e\|^2.
++ \lambda_e \|M_e\tilde\nu\|^2
++ \lambda_\nu \|\Sigma^{-1}\tilde\nu\|^2.
 \]
 
 
-\textbf{Terms.} The four terms penalize CPI-target miss, GDP-target miss, non-smooth or abrupt FR007 moves, and exchange-rate instability; the weights $\lambda_\pi,\lambda_y,\lambda_i,\lambda_e$ define the targeting rule; while the discount factor is set to 1 for simplicity following Caravello et al.2025.
+\textbf{Terms.} CPI-target miss, GDP-target miss, abrupt FR007 moves, policy-induced REER deviations, and shock size relative to its historical s.d.\ ($\lambda_\nu=1$: keeps shocks within the historical range and stops narrative and HFI shocks from offsetting). The loss runs over 2023--2025 plus 12 months; discount factor 1, following Caravello et al.
 
 \end{frame}
 
@@ -340,18 +341,20 @@ A_{stack} =
 \begin{bmatrix}
 \sqrt{\lambda_\pi} M_\pi \\
 \sqrt{\lambda_y} M_y \\
-\sqrt{\lambda_i} M_i \\
-\sqrt{\lambda_e} M_e
+\sqrt{\lambda_i} D M_i \\
+\sqrt{\lambda_e} M_e \\
+\sqrt{\lambda_\nu} \Sigma^{-1}
 \end{bmatrix},
 \qquad
 b_{stack} =
 \begin{bmatrix}\sqrt{\lambda_\pi} (\pi^* - \pi^{\text{base}}) \\
 \sqrt{\lambda_y} (y^* - y^{\text{base}}) \\
-\sqrt{\lambda_i} (i_t - i_{t-1}) \\
-\sqrt{\lambda_e} (0 - e^{\text{base}})
+\sqrt{\lambda_i} (d_{\text{anchor}} - D i^{\text{base}}) \\
+0 \\
+0
 \end{bmatrix}. 
 \]
-Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the calculation of $\hat{A} = M \cdot W$ for the rules written in the form of $\hat{A}_{x} \tilde{x} +\hat{A}_{z} \tilde{z} = 0$ used in Caravello et al. 2025.
+Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the calculation of $\hat{A} = M \cdot W$ for the rules written in the form of $\hat{A}_{x} \tilde{x} +\hat{A}_{z} \tilde{z} = 0$ used in Caravello et al.\ 2026.
 
 \vfill
 \textcolor{spgray}{\scriptsize\hyperlink{app:transmission_map}{\beamergotobutton{Transmission map structure}}}
@@ -392,12 +395,19 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
 \end{frame}
  
 \begin{frame}{Takeaways}
-\begin{itemize}
-      \item Across all three targeting rules, the price puzzle is uniformly present. In the first one with only CPI targeting, a persistent rate cuts compared to the forecast is required to hit the CPI target, but as a result the GDP would be higher than the baseline and the target. With both CPI and GDP targeting, a sustatining rate increased is necessary. As a result, however, the industrial output would suffer a sharp decline. With the addition of exchange rate stability rule, the rate path is similar to the forecast, alongside output and inflation. Still, the interest rate and exchange rate  in all three rules is higher than the reality, which is not something that the government would be happy to see.
-      \begin{itemize}
-            \item Unfortunately, as mentioned before, since net export, consumption and investment are used in the monthly GDP construction, we did not have it in the reduced form forecast and thus cannot calculate the counterfactual path to analyze the effects on them.
-      \end{itemize}
-      \item The reduced-form baseline forecast from 2023 onward using data until 2022 actually did a good job in the predicting the GDP growth and the industrial output, while the CPI forecast is much higher than the reality, and this issue is only partially resolved by using the data until 2025, suggesting that the model is not able to capture the structural changes in the economy.
+\small
+\textbf{Effect on 2023--25 CPI, relative to the baseline} (gap: target $-$ baseline $=1.1$pp)
+\begin{itemize}\itemsep0.2em
+  \item \textbf{Full mandate (CPI + GDP + REER):} median $+0.12$pp (68\%: $-0.07$ to $+0.44$); P(close half the gap) $\approx 0.10$.
+  \item \textbf{Narrower rules:} $+0.5$ to $+0.7$pp, but only by \emph{raising} FR007 by 1.1--1.5pp: the optimizer exploits the short-run price puzzle.
+  \item \textbf{Puzzle-robust checks:} ease-only restriction or zeroing the positive short-run CPI response $\Rightarrow$ no rule closes more than $\approx 45\%$ of the gap, even at the 95th percentile.
+  \item \textbf{FX objective} disciplines the puzzle-driven tightening (REER appreciation 0.4pp vs.\ 3.4pp without it).
+\end{itemize}
+\textbf{Caveats}
+\begin{itemize}\itemsep0.2em
+  \item Baseline overpredicts realized CPI by $\approx 1.4$pp: compare effects, not levels.
+  \item Full mandate mildly tightens because baseline GDP ($6.05\%$) is above target; with wider COVID dummies this disappears and the CPI effect stays small.
+  \item Conditional on 2002--22 transmission; post-2015 IRFs are too imprecise to say more.
 \end{itemize}
 \end{frame}
 
@@ -411,7 +421,7 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
 
 \textbf{1. Fiscal complexity}
 \begin{itemize}\itemsep0.1em
-  \item Caravello et al.\ (2025) show that for the US, the empirics-only
+  \item Caravello et al.\ (2026) show that for the US, the empirics-only
         counterfactual is close to RANK/HANK models---but this relies on a
         unified fiscal--monetary stance. In China (provinces, LGFVs) and the
         euro area (member states, NGEU), IRFs average over heterogeneous
@@ -452,19 +462,19 @@ Algebraically, $\lambda \cdot I = W$ which is the weighting matrix used in the c
 \small
 
 \textbf{Single-series counterfactual.}
-The Caravello et al.\ (2025) method does not require two shock series --- mathematically, a single series suffices.
+The Caravello et al.\ (2026) method does not require two shock series --- mathematically, a single series suffices.
 \hyperlink{app:transmission_map}{\beamergotobutton{Transmission map}}
 
 \textbf{IRFs are cleaner.} \hyperlink{app:cmpi_irf_govspend}{\beamergotobutton{CMPI IRFs}}
 \begin{itemize}\itemsep0.1em
   \item[$\circ$] No positive initial response in GDP or industrial value added.
-  \item[$\circ$] The price puzzle appears resolved: CPI turns negative quickly after the shock.
+  \item[$\circ$] The price puzzle is much shorter: CPI turns negative within five months.
   \item[$\circ$] National government spending also decreases. Two potential channels: (i) higher rates raise debt-servicing costs, crowding out debt-funded spending; (ii) coordinated fiscal--monetary tightening. The latter is more likely, since central government spending is not heavily debt-financed.
 \end{itemize}
 
 \textbf{Counterfactual.} \hyperlink{app:cnfctl_cmpi}{\beamergotobutton{CMPI counterfactual}}
 \begin{itemize}
-  \item[$\circ$] The CPI target becomes harder to achieve under all targeting specifications.
+  \item[$\circ$] A price-puzzle diagnostic: full mandate $-0.18$pp CPI; CPI-only $+0.53$pp with modest CMPI easing (implied FR007 slightly positive).
   \item[$\circ$] However, two caveats limit interpretation:
     \begin{enumerate}
       \item A single shock series contains less information than the narrative + HFI pair.

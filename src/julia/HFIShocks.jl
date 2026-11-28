@@ -274,7 +274,7 @@ function generate_signsplit_irfs(B_post, V_post, Y_dep, X_var, z_instr,
 
     for (res, out_path, title_suf, clr) in [
             (pos_res, out_pos, "Contractionary (+1 pp)", :darkblue),
-            (neg_res, out_neg, "Expansionary (sign-flipped)", :darkred)]
+            (neg_res, out_neg, "Expansionary (−1 pp FR007)", :darkred)]
         p_plots = []
         for j in 1:n_loc
             plt = plot(0:H_loc, res.med[:, j],

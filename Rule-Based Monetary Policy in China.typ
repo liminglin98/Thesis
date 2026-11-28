@@ -120,7 +120,7 @@ Since 2023, Chinese CPI inflation has hovered near zero, persistently undershoot
 
 Despite these pressures, the People's Bank of China (PBoC) has maintained a cautious, gradualist stance. The 1-year Loan Prime Rate (LPR), now the principal anchor for new loan pricing, has been lowered only moderately, from 3.65% in 2022 to roughly 3.0% in early 2026, a pace that has been widely viewed as insufficient to arrest the deflationary spiral.#footnote[See, for example, the discussion of monetary policy options in the IMF's Article IV consultations with China for 2024 and 2025 @IMFChina2024 @IMFChina2025.] In recent years, the Central Economic Work Conference (CEWC) has introduced the formulation of "a reasonable rebound in the price level" (_wujia heli huisheng_, 物价合理回升); the 2025 CEWC explicitly tied this objective to the conduct of monetary policy. These developments raise a quantitative question about the recent past: how much of the inflation-target miss could interest-rate policy have closed? Equivalently, what would the trajectory of Chinese CPI, output, and the exchange rate have looked like over 2023--2025 if the PBoC had followed an explicit, rule-based targeting policy?
 
-*Approach.* This paper answers that question by applying the empirics-only counterfactual framework of #cite(<CaravelloEtAl2026>, form: "prose") to China.#footnote[Throughout the paper I refer to @CaravelloEtAl2026 as "CMW2026" and to the foundational result in @McKayWolf2023 as "MW2023".] The approach builds on the sufficient-statistics insight of #cite(<McKayWolf2023>, form: "prose"): under weak structural assumptions, evaluating macroeconomic outcomes under alternative monetary policy rules requires only two empirically estimable objects, a reduced-form baseline projection of the economy and the causal impulse-response functions (IRFs) of macro variables to monetary policy shocks. CMW2026 show that, when the contemplated counterfactual involves changes to the short end of the yield curve, these objects can be taken directly from the data, sidestepping the need for a fully specified structural model. The framework is therefore well-suited to settings where the underlying structure is poorly known, arguably the case for China, where the political and economic structures complicate any DSGE-style identification of mechanisms.
+*Approach.* This paper answers that question by applying the empirics-only counterfactual framework of #cite(<CaravelloEtAl2026>, form: "prose") to China.#footnote[Throughout the paper we refer to @CaravelloEtAl2026 as "CMW2026" and to the foundational result in @McKayWolf2023 as "MW2023".] The approach builds on the sufficient-statistics insight of #cite(<McKayWolf2023>, form: "prose"): under weak structural assumptions, evaluating macroeconomic outcomes under alternative monetary policy rules requires only two empirically estimable objects, a reduced-form baseline projection of the economy and the causal impulse-response functions (IRFs) of macro variables to monetary policy shocks. CMW2026 show that, when the contemplated counterfactual involves changes to the short end of the yield curve, these objects can be taken directly from the data, sidestepping the need for a fully specified structural model. The framework is therefore well-suited to settings where the underlying structure is poorly known, arguably the case for China, where the political and economic structures complicate any DSGE-style identification of mechanisms.
 
 The empirical implementation proceeds in four blocks, in the spirit of the CMW2026 application to U.S. post-COVID inflation. First, a 7-variable Bayesian VAR with Minnesota prior, estimated on monthly data from 2002 onward, produces a baseline projection of the Chinese economy from a chosen forecast date. Second, narrative monetary policy shocks are identified as the residual of a forward-looking policy rule for FR007 that combines elements from #cite(<ChenXiaoZha2025>, form: "prose") (asymmetric output gap, lagged interest rate) and #cite(<MirandaAgrippinoNenovaRey2026>, form: "prose") (post-2006 exchange-rate gap term). Third, high-frequency shocks are constructed as daily close-to-close FR007 changes on dates of PBoC announcements that involve a change in one of the core policy instruments (7-day reverse repo, 1-year MLF, 1-year LPR, RRR for large financial institutions, and pre-2015 benchmark deposit/lending rates) and aggregated to monthly frequency. Fourth, the shock sequence that minimizes a weighted quadratic loss is recovered from a stacked least-squares problem in which both narrative and HFI transmission maps enter as columns of the policy-shock causal-effect matrix. The loss covers CPI deviations from the GWR target, output deviations from the GWR growth target, FR007 first differences (a smoothness penalty), policy-induced deviations of the real effective exchange rate from its baseline path, and the size of the shocks relative to their historical volatility. It is evaluated over the 2023--2025 window plus twelve further months. We report the result as the policy-induced effect, the counterfactual minus the baseline, and compare it with the gap between the GWR target and the baseline forecast.
 
@@ -134,7 +134,7 @@ Third, the full specification does not ease. It raises FR007 by about 0.5pp rela
 
 *Contributions.* This paper makes three contributions.
 
-_First_, it is, to my knowledge, the first application of the empirics-only counterfactual framework of #cite(<CaravelloEtAl2026>, form: "prose") to a non-U.S., emerging-market context. The application is non-trivial: the framework was originally designed around the federal funds rate as a single, well-identified policy instrument, while the PBoC operates a multi-instrument framework with dual-track rates. The paper takes a clear stand on this issue by selecting FR007, the market repo rate that anchors HFI surprises and is closely related to the R007 rate that #cite(<ChenXiaoZha2025>, form: "prose") use as the dependent variable in their policy rule, as the unifying instrument across all four building blocks.
+_First_, it is, to our knowledge, the first application of the empirics-only counterfactual framework of #cite(<CaravelloEtAl2026>, form: "prose") to a non-U.S., emerging-market context. The application is non-trivial: the framework was originally designed around the federal funds rate as a single, well-identified policy instrument, while the PBoC operates a multi-instrument framework with dual-track rates. The paper takes a clear stand on this issue by selecting FR007, the market repo rate that anchors HFI surprises and is closely related to the R007 rate that #cite(<ChenXiaoZha2025>, form: "prose") use as the dependent variable in their policy rule, as the unifying instrument across all four building blocks.
 
 _Second_, the paper combines two distinct shock-identification schemes within a single counterfactual exercise. Following the CMW2026 logic, both narrative and HFI shocks enter as columns of the transmission map, allowing the solver to recover a joint sequence of historically observed policy surprises rather than privileging one empirical representation ex ante. This is more demanding than the standard practice in the China monetary-policy literature, where a single shock series is typically estimated and compared across alternatives. Combining the two maps also creates a pitfall: without further discipline, the optimizer can pair large narrative and HFI shocks of opposite sign and use the difference between the two IRF sets as an additional instrument. A penalty on shock size, scaled by the historical volatility of each series, rules this out and keeps the recovered shocks within the range of historical policy surprises.
 
@@ -185,7 +185,7 @@ Two parallel literatures have responded to these problems. The first, organized 
 
 The modern empirical literature on monetary policy traces to #cite(<Sims1980>, form: "prose"), who proposed VARs as an alternative to the large-scale structural macroeconometric models that had dominated the field, on the grounds that their identifying restrictions were "incredible." Within this tradition, a substantial sub-literature has developed methods to identify exogenous variation in policy. Two principal approaches have emerged. Narrative methods, originating in #cite(<RomerRomer2004>, form: "prose"), residualize policy decisions against the systematic policy rule by exploiting documentary evidence on policy intentions; high-frequency identification (HFI) methods, originating in #cite(<Kuttner2001>, form: "prose") and extended in #cite(<GSS2005>, form: "prose") and #cite(<NakamuraSteinsson2018>, form: "prose"), exploit movements in market rates within tight windows around policy announcements. The identified shock series are typically used as external instruments in SVAR settings @MertensRavn2013 @StockWatson2018 to recover impulse response functions.
 
-Both shock-identification approaches face ongoing challenges. The most prominent is the information-effect critique: that even properly identified policy shocks may convey private central-bank information about future economic conditions, so the responses of macro variables to "shocks" reflect both the direct policy impulse and an information channel @NakamuraSteinsson2018 @JarocinskiKaradi2020. Recent work pushes back on this interpretation, arguing that what appears as an information effect is largely a response to predictable economic news @MirandaAgrippino2021 @BauerSwanson2023. Because both methods are central to the methodology of this paper, Section 4 returns to them in greater detail and surveys the literature on their application to China.
+Both shock-identification approaches face ongoing challenges. The most prominent is the information-effect critique: that even properly identified policy shocks may convey private central-bank information about future economic conditions, so the responses of macro variables to "shocks" reflect both the direct policy impulse and an information channel @NakamuraSteinsson2018 @JarocinskiKaradi2020. Recent work pushes back on this interpretation, arguing that what appears as an information effect is largely a response to predictable economic news @MirandaAgrippino2021 @BauerSwanson2023. Because both methods are central to the methodology of this paper, @sec:strategy returns to them in greater detail and surveys the literature on their application to China.
 
 Once policy shocks are identified, the natural next step in the VAR tradition is to construct counterfactual paths by manipulating the shock sequence in an estimated SVAR. #cite(<BGW1997>, form: "prose") implement this approach for oil-price shocks, asking how much of the post-shock decline in U.S. output is attributable to the systematic monetary response rather than to oil prices directly. #cite(<SimsZha1995>, form: "prose") develop the canonical multi-variable identified VAR and use it to evaluate alternative U.S. policy regimes. The principal difficulty with this strategy is that VAR-based counterfactuals constructed by repeatedly drawing policy shocks to implement an alternative rule remain vulnerable to the Lucas critique. If private agents had expected the alternative rule to prevail, the reduced-form coefficients of the VAR, including the relationship between shocks and outcomes, would generally differ. Reduced-form counterfactuals are thus best understood as informative about modest deviations from the prevailing rule, rather than as evaluations of large or persistent regime changes.
 
@@ -195,7 +195,7 @@ The parallel response to the Lucas critique builds models in which agents optimi
 
 == Sufficient statistics and the empirics-only revival
 
-A recent line of work bridges these two traditions. #cite(<McKayWolf2023>, form: "prose") establish that, under invertibility, the impulse responses of macroeconomic variables to a set of contemporaneous and anticipated ("news") shocks to the prevailing policy rule, together with a baseline projection of the economy, constitute a sufficient statistic for counterfactual policy evaluation under a wide class of alternative rules. The key idea is that the counterfactual is constructed not by changing the policy rule and re-propagating through the estimated reduced-form dynamics, the strategy of #cite(<SimsZha1995>, form: "prose"), which encounters the Lucas critique because the reduced-form dynamics themselves depend on the prevailing rule, but by implementing the alternative policy path through a sequence of policy and news shocks, all occurring within the prevailing rule. Under linearity, this within-regime construction is mathematically equivalent to the across-regime counterfactual to first order, and the empirically estimated IRFs already encode the correct private-sector response. The validity of this equivalence depends on the contemplated counterfactual remaining within the span of historically observed policy movements; the scope of this assumption is discussed in Section 4. #cite(<CaravelloEtAl2026>, form: "prose") extend this insight by showing that, when the contemplated counterfactual involves changes only at the short end of the yield curve, the required IRFs can be estimated purely empirically, sidestepping the need to commit to a particular structural model. #cite(<BouscasseHong2024>, form: "prose") apply a closely related sufficient-statistics framework to evaluate counterfactual fiscal rules in the United States.
+A recent line of work bridges these two traditions. #cite(<McKayWolf2023>, form: "prose") establish that, under invertibility, the impulse responses of macroeconomic variables to a set of contemporaneous and anticipated ("news") shocks to the prevailing policy rule, together with a baseline projection of the economy, constitute a sufficient statistic for counterfactual policy evaluation under a wide class of alternative rules. The key idea is that the counterfactual is constructed not by changing the policy rule and re-propagating through the estimated reduced-form dynamics, the strategy of #cite(<SimsZha1995>, form: "prose"), which encounters the Lucas critique because the reduced-form dynamics themselves depend on the prevailing rule, but by implementing the alternative policy path through a sequence of policy and news shocks, all occurring within the prevailing rule. Under linearity, this within-regime construction is mathematically equivalent to the across-regime counterfactual to first order, and the empirically estimated IRFs already encode the correct private-sector response. The validity of this equivalence depends on the contemplated counterfactual remaining within the span of historically observed policy movements; the scope of this assumption is discussed in @sec:assumptions. #cite(<CaravelloEtAl2026>, form: "prose") extend this insight by showing that, when the contemplated counterfactual involves changes only at the short end of the yield curve, the required IRFs can be estimated purely empirically, sidestepping the need to commit to a particular structural model. #cite(<BouscasseHong2024>, form: "prose") apply a closely related sufficient-statistics framework to evaluate counterfactual fiscal rules in the United States.
 
 The sufficient-statistics literature thus offers an alternative to both horns of the structural-vs-reduced-form trade-off: it retains the empirical discipline of the VAR tradition while reducing the need to commit to a full structural model. Its empirical demands remain substantial, however, because reliable policy IRFs are still required in settings where instruments are multiple and expectations are difficult to observe.
 
@@ -203,7 +203,7 @@ The sufficient-statistics literature thus offers an alternative to both horns of
 
 This paper applies the empirics-only framework of #cite(<CaravelloEtAl2026>, form: "prose") to evaluate counterfactual Chinese monetary policy over the 2023-2025 deflationary episode. The exercise serves two purposes. First, it stress-tests the framework outside its original U.S. context, in a setting where policy is conducted through a multi-instrument operating framework, where fiscal-monetary coordination is institutionalized, and where the structural transmission of policy is incompletely understood, which are conditions that arguably make the empirics-only approach more attractive than the structural alternative, but that also raise concerns about whether its identification requirements can be met. Second, it quantifies how much of the gap between inflation and the announced Government Work Report targets a rule-based PBoC could have closed with interest-rate policy, and how much of any counterfactual gain rests on the short-run price puzzle in the estimated transmission.
 
-The identification of Chinese monetary policy shocks, which feed the framework, draws on a parallel literature that has adapted both narrative and high-frequency methods to the Chinese institutional setting. That literature covering work by #cite(<ChenRenZha2018>, form: "prose"); #cite(<ChenXiaoZha2025>, form: "prose"); #cite(<MirandaAgrippinoNenovaRey2026>, form: "prose"); #cite(<DasSong2023>, form: "prose"); #cite(<HeEtAl2023>, form: "prose"); and #cite(<GurkaynakIpekRicco2026>, form: "prose"), among others is reviewed in Section 4 alongside the implementation details of the methodology.
+The identification of Chinese monetary policy shocks, which feed the framework, draws on a parallel literature that has adapted both narrative and high-frequency methods to the Chinese institutional setting. That literature covering work by #cite(<ChenRenZha2018>, form: "prose"); #cite(<ChenXiaoZha2025>, form: "prose"); #cite(<MirandaAgrippinoNenovaRey2026>, form: "prose"); #cite(<DasSong2023>, form: "prose"); #cite(<HeEtAl2023>, form: "prose"); and #cite(<GurkaynakIpekRicco2026>, form: "prose"), among others is reviewed in @sec:strategy alongside the implementation details of the methodology.
 
 = Empirical Strategy <sec:strategy>
 
@@ -267,7 +267,7 @@ Several papers have adapted the narrative approach to the Chinese context. @tab:
 
 #cite(<ChenRenZha2018>, form: "prose") (henceforth CRZ) estimated a monetary policy rule for China with M2 growth as the dependent variable, with an important innovation: an asymmetric, regime-switching response to the GDP gap, reflecting the PBoC's greater tolerance for above-target growth than below-target growth. #cite(<ChenXiaoZha2025>, form: "prose") (henceforth CXZ) carry this rule over to an interest-rate setting, estimating it at quarterly frequency (2001Q1–2018Q4) on the 7-day interbank repo rate R007. They use the market rate as a proxy for the PBoC's 7-day reverse repo rate, whose series is available only from 2012.
 
-#cite(<MirandaAgrippinoNenovaRey2026>, form: "prose") (henceforth MANR) introduced the Composite Monetary Policy Indicator (CMPI) on the left-hand side of the regression, encompassing 36 policy instruments with time-varying equal weights (see Table A.1 in MANR). They further added an exchange rate gap term and used lagged ($t - 1$) right-hand-side variables, which mechanically makes the policy rule forward-looking, though with the implicit assumption of perfect one-period foresight. MANR estimated the asymmetric GDP-gap threshold at approximately 1 percentage point, meaning that the PBoC tolerates small overshoots in output growth. Notably, only the coefficient on the negative GDP gap (below-target growth) is statistically significant, a finding we replicate in our FR007 specification (Appendix @tab:fr007-policy-rule). MANR also document a positive CPI response to contractionary monetary policy shocks, which they attribute to the large weight of housing-related costs (rents and owner-occupied equivalent) in the Chinese CPI, showing that the residential CPI sub-index rises more than headline CPI after a tightening. We obtain the same pattern under both narrative and HFI identification and discuss it in the results section.
+#cite(<MirandaAgrippinoNenovaRey2026>, form: "prose") (henceforth MANR) introduced the Composite Monetary Policy Indicator (CMPI) on the left-hand side of the regression, which aggregates the PBoC's instruments with time-varying equal weights (13 instrument categories in MANR's Table A.1; 37 monthly series in our reconstruction, @app:cmpi-reconstruction). They further added an exchange rate gap term and used lagged ($t - 1$) right-hand-side variables, which mechanically makes the policy rule forward-looking, though with the implicit assumption of perfect one-period foresight. MANR estimated the asymmetric GDP-gap threshold at approximately 1 percentage point, meaning that the PBoC tolerates small overshoots in output growth. Notably, only the coefficient on the negative GDP gap (below-target growth) is statistically significant, a finding we replicate in our FR007 specification (Appendix @tab:fr007-policy-rule). MANR also document a positive CPI response to contractionary monetary policy shocks, which they attribute to the large weight of housing-related costs (rents and owner-occupied equivalent) in the Chinese CPI, showing that the residential CPI sub-index rises more than headline CPI after a tightening. We obtain the same pattern under both narrative and HFI identification and discuss it in the results section.
 
 === Our Specification <sec:narrative-spec>
 
@@ -318,7 +318,7 @@ High-frequency identification of monetary policy shocks exploits the assumption 
 
 === Our HFI Specification
 
-We identify monetary policy surprises as the daily close-to-close change in FR007 on dates when the PBoC announces a change to one of its core policy instruments. In contrast to studies using FR007 IRS quotes, I use daily spot FR007 because a consistent historical IRS series was not available for the full sample:
+We identify monetary policy surprises as the daily close-to-close change in FR007 on dates when the PBoC announces a change to one of its core policy instruments. In contrast to studies using FR007 IRS quotes, We use daily spot FR007 because a consistent historical IRS series was not available for the full sample:
 
 $ "shock"_t = ("FR007"_t - "FR007"_(t - 1)) dot bold(1)_(t in cal(E)) $
 
@@ -732,11 +732,11 @@ Four extensions follow directly from these limitations.
 
 = Conclusion <sec:conclusion>
 
-This paper asks what the trajectory of Chinese inflation, output, and the exchange rate would have looked like during the 2023--2025 disinflationary episode had the PBoC followed explicit targeting rules tied to the Government Work Report benchmarks. Using the empirics-only framework of CMW (2026), we combine a BVAR baseline projection with a joint transmission map constructed from narrative FR007 shocks and high-frequency FR007 surprises to recover the policy-shock sequence that best implements alternative targeting objectives.
+This paper asks how much of the gap between Chinese inflation and the Government Work Report targets during the 2023--2025 disinflationary episode interest-rate policy could have closed, had the PBoC followed explicit targeting rules tied to those benchmarks. Using the empirics-only framework of CMW (2026), we combine a BVAR baseline projection with a joint transmission map constructed from narrative FR007 shocks and high-frequency FR007 surprises, and recover the policy-shock sequence that best implements alternative targeting objectives.
 
-The main result is that the inflation gap does not disappear under counterfactual targeting. Even when the loss function prioritizes CPI stabilization, counterfactual inflation remains below the announced target, and once output and exchange-rate objectives are added the gap widens further. The full-specification exercise shows that the exchange-rate objective is the tightest immediate constraint on policy. But the findings are not well summarized as a policy-tradeoff story alone. The weak ability of conventional short-rate adjustments to generate target-consistent inflation paths points to obstacles in the transmission mechanism itself, while the persistent failure of the pre-2023 BVAR to describe realized post-COVID inflation suggests that the Chinese economy may have undergone a structural shift in the relation between rates, money, activity, and prices.
+Under a rule that reflects the PBoC's multiple objectives, rate policy would have raised average 2023--2025 CPI by about 0.1pp (posterior median 0.12pp; 68% band −0.07 to +0.44pp), against a 1.1pp gap between the target and the baseline forecast. The posterior probability of closing even half of that gap is about 0.10. Narrower rules raise CPI by more only by raising the policy rate, exploiting the short-run positive response of CPI to a tightening. When the rate may not rise above the baseline, or when this price puzzle is removed from the impulse responses, no rule closes more than about 45% of the gap, even at the 95th percentile of the posterior. These magnitudes are conditional on pre-2023 transmission, since the post-2015 data are too short to estimate it precisely. They are also measured against a baseline that already overpredicts realized inflation by about 1.4pp, so the shortfall relative to realized inflation is larger still.
 
-This interpretation has two implications. First, the recent inflation shortfall should not be read simply as evidence that the PBoC failed to ease enough. Conditional on the estimated transmission mechanism and the multi-objective mandate, realized policy appears closer to a constrained optimum than a literal target-miss narrative would suggest. Second, a move toward more explicit inflation targeting would not by itself solve the underlying problem if the conventional interest-rate channel has weakened or if post-COVID fundamentals have changed in ways not captured by historical dynamics. Future work should therefore focus less on whether the PBoC could have mechanically matched the GWR target with larger rate changes, and more on why the mapping from monetary instruments to inflation appears to have become so fragile in the first place.
+Taken together, these results point to the limited reach of the interest-rate channel rather than to the size of the easing. Future work should therefore ask less whether larger rate cuts could have matched the GWR target, and more why the mapping from interest rates to consumer prices in China is so weak, and in the short run perverse. Natural starting points are the treatment of housing costs in the CPI and a counterfactual anchored on realized rather than forecast conditions (@sec:extensions).
 
 #let appendix-numbering(..nums) = {
   let nums = nums.pos()
@@ -910,7 +910,7 @@ The GWR CPI and GDP growth targets define the counterfactual benchmarks ($pi^*_t
 
 For the narrative policy rule (@sec:narrative-spec), the exchange rate gap uses only the CNY/USD bilateral rate rather than the full CFETS basket, because (i) the USD rate is unambiguously the most important reference point for PBoC FX policy and (ii) CFETS basket weights are available only from 2016.
 
-=== CMPI Reconstruction
+=== CMPI Reconstruction <app:cmpi-reconstruction>
 
 The Composite Monetary Policy Indicator of #cite(<MirandaAgrippinoNenovaRey2026>, form: "prose") aggregates deviations from trend across the PBoC's full instrument toolkit into a single index. We reconstruct the CMPI series from 2002 to 2025 using the 13 instrument categories documented in MANR Table A.1 (sourced from CMPI.xlsx via Wind). Because several categories contain multiple maturities or subtypes, the extracted panel contains 37 underlying monthly series. @tab:cmpi-instruments-1–@tab:cmpi-instruments-3 report the English instrument names, the number of available monthly observations, and the observed sample span in the extracted CMPI panel.
 
@@ -1106,7 +1106,12 @@ The CMPI is used only as a price-puzzle diagnostic; the main counterfactual uses
 
 === Rate-Change-Only vs. All-Announcement Shocks
 
-Figure A.X compares IRFs using the rate-change-only HFI series against the all-announcement series (which includes dates where the PBoC confirmed no change). The rate-change-only series produces substantially cleaner IRFs because the all-announcement series introduces noise from no-change dates where the close-to-close FR007 movement reflects liquidity conditions rather than policy surprises. This motivates our choice of the rate-change-only series as the preferred HFI input to the joint transmission map.
+@fig:hfi-irf-comparison compares IRFs using the rate-change-only HFI series against the all-announcement series (which includes dates where the PBoC confirmed no change). The two series give similar medium-run responses with similar credible bands. The rate-change-only series yields a smaller short-run CPI increase (peak about 0.5pp against 0.7pp) and a deeper output trough. It also avoids the no-change dates, on which the close-to-close FR007 movement reflects liquidity conditions rather than policy surprises. This motivates our choice of the rate-change-only series as the preferred HFI input to the joint transmission map.
+
+#figure(
+  image("outputs/main_results/2022/irf_hfi_comparison.png", width: 92%),
+  caption: [IRFs to a 1pp FR007 shock identified with the rate-change-only HFI series and with the all-announcement HFI series, BVAR estimated through 2022.],
+) <fig:hfi-irf-comparison>
 
 `[Figure: IRFs from rate-change-only vs. all-announcement HFI, all BVAR variables.]`
 
@@ -1160,7 +1165,7 @@ The Wind economic calendar files available for this project contain usable Chine
 
 === HFI Shock Series
 
-Figure A.X plots the monthly-aggregated rate-change-only HFI shock series over 2002–2025. Major episodes, including the 2008 easing, 2010–11 tightening, 2015 easing, and 2022–2024 easing, are visible as clusters of same-sign shocks.
+@fig:hfi-policy-change-shocks (@sec:hfi) plots the monthly-aggregated rate-change-only HFI shock series over 2002–2025. Major episodes, including the 2008 easing, 2010–11 tightening, 2015 easing, and 2022–2024 easing, are visible as clusters of same-sign shocks.
 
 `[Figure: Time series of monthly HFI shocks.]`
 
@@ -1174,7 +1179,31 @@ Figure A.X plots the monthly-aggregated rate-change-only HFI shock series over 2
 
 === CMPI Policy Rule Regression
 
-Table A.X reports the estimated coefficients from the CMPI policy rule (replacing FR007 with CMPI as the dependent variable). The regression is reported for three samples as in @app:fr007-rule.
+@tab:cmpi-policy-rule reports the estimated coefficients from the CMPI policy rule (replacing FR007 with CMPI as the dependent variable). The regression is reported for three samples as in @app:fr007-rule. Inflation enters with a positive and significant coefficient in the 2002–2022 sample, while the output-gap and exchange-rate terms are not significant in any sample.
+
+#figure(
+  table(
+    columns: 4,
+    align: (left, center, center, center),
+    table.header([*Variable*], [*2002–2022*], [*2002–2015*], [*2015–2022*]),
+    [$"CMPI"_(t - 1)$], [0.719], [0.690], [0.756],
+    [], [(0.045)], [(0.059)], [(0.070)],
+    [], [p < 0.001], [p < 0.001], [p < 0.001],
+    [$"cpi_gap"_(t - 1)$], [0.026], [0.028], [0.009],
+    [], [(0.011)], [(0.015)], [(0.017)],
+    [], [p = 0.023], [p = 0.074], [p = 0.595],
+    [$"gap_pos"_(t - 1)$], [0.008], [0.013], [0.004],
+    [], [(0.008)], [(0.014)], [(0.007)],
+    [], [p = 0.320], [p = 0.363], [p = 0.514],
+    [$"gap_neg"_(t - 1)$], [0.014], [0.110], [0.010],
+    [], [(0.011)], [(0.073)], [(0.006)],
+    [], [p = 0.220], [p = 0.134], [p = 0.141],
+    [$"fx_gap"_(t - 1)$], [4.227], [8.562], [1.634],
+    [], [(13.103)], [(34.333)], [(6.324)],
+    [], [p = 0.747], [p = 0.803], [p = 0.797],
+  ),
+  caption: [CMPI policy-rule regressions. Standard errors are reported in parentheses; p-values appear beneath each coefficient block.],
+) <tab:cmpi-policy-rule>
 
 `[Figure: CMPI regression table for the full sample, 2002–2015, and 2015–2022.]`
 
@@ -1189,7 +1218,7 @@ Table A.X reports the estimated coefficients from the CMPI policy rule (replacin
 
 === CMPI IRFs <app:cmpi-irfs>
 
-Figure A.X reports IRFs to a 1pp CMPI shock for the 2002–2022 sample. The key differences from the FR007-based IRFs (@sec:irf-narrative) are:
+@fig:cmpi-irfs reports IRFs to a one-unit CMPI shock for the 2002–2022 sample. The key differences from the FR007-based IRFs (@sec:irf-narrative) are:
 
 - _GDP:_ No initial positive spike; slightly negative in the first period, reaching a trough of approximately −1.5pp around the eighth month before recovering. The absence of the initial spike is consistent with the CMPI capturing non-rate instruments that do not generate the same information-effect or monthly-frequency GDP-hike dynamics.
 - _CPI:_ A much smaller initial increase (peak ~0.2pp), crossing zero by the fifth month and reaching a trough of about −0.9pp around the fourteenth month. The price puzzle is therefore substantially reduced when the policy indicator also captures non-rate instruments (RRR, structural tools).
@@ -1198,6 +1227,11 @@ Figure A.X reports IRFs to a 1pp CMPI shock for the 2002–2022 sample. The key 
 - _IP:_ Starts negative, reaches a trough of approximately −3pp around the eighth month, roughly triple the FR007-based IP response. This amplification may reflect the CMPI's inclusion of RRR changes, which directly affect bank lending capacity and thus investment-heavy industrial output.
 
 The overall pattern suggests that accounting for the full instrument toolkit produces more conventional-looking IRFs, particularly for CPI. The equal-weight assumption remains a caveat (@sec:cmpi-critique).
+
+#figure(
+  image("outputs/main_results/2022/irf_bvar_iv_svar_cmpi.png", width: 92%),
+  caption: [Impulse responses to a one-unit contractionary CMPI shock, BVAR estimated through 2022.],
+) <fig:cmpi-irfs>
 
 === CMPI Sign Asymmetry
 
@@ -1210,7 +1244,7 @@ The overall pattern suggests that accounting for the full instrument toolkit pro
 
 #figure(
   image("outputs/diagnostics/2025/irf_bvar_iv_svar_signsplit_expansionary_cmpi.png", width: 92%),
-  caption: [CMPI sign-split IRFs: expansionary shocks (negative CMPI narrative residual, sign-flipped). Full sample 2002–2025.],
+  caption: [CMPI sign-split IRFs: expansionary shocks (negative CMPI narrative residual, normalized to a one-unit decline in the CMPI). Full sample 2002–2025.],
 ) <fig:cmpi-signsplit-neg>
 
 #line(length: 100%)
@@ -1223,7 +1257,7 @@ The overall pattern suggests that accounting for the full instrument toolkit pro
 
 === BVAR Residuals and Forecast Decay
 
-Figure A.X plots the BVAR residuals for each equation over the estimation sample. Figure A.Y plots the forecast root mean squared error as a function of forecast horizon (1 to 36 months) for each variable, illustrating the rate at which forecast precision deteriorates.
+@fig:bvar-residuals-2022 plots the BVAR residuals for each equation over the estimation sample. @fig:bvar-wold-decay-2022 plots the forecast root mean squared error as a function of forecast horizon (1 to 36 months) for each variable, illustrating the rate at which forecast precision deteriorates.
 
 #figure(
   image("outputs/diagnostics/2022/bvar_residuals.png", width: 100%),
@@ -1265,8 +1299,6 @@ See @fig:cf-scenario-2025 in @sec:full-sample. For reference, @fig:cf-cmpi-2025 
   image("outputs/diagnostics/2025/cpi_forecast_vs_actual_until_2026.png", width: 100%),
   caption: [BVAR CPI forecast vs. realized values, 2025 estimation sample. Even after incorporating observations through 2025, the out-of-sample forecast remains above realized inflation.],
 ) <fig:bvar-cpi-forecast-2025>
-
-=== Robustness to Replacing Monthly GDP with IVA
 
 === Price-Puzzle Diagnostics <app:cf-puzzle>
 
