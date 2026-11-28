@@ -44,6 +44,7 @@ desktop.ini
 
 # Regenerable intermediate results (run src/julia/run_all.jl)
 outputs/intermediate/
+outputs/robustness/covid_wide/intermediate/
 
 # Stale outputs from earlier subsample definitions (not used by the paper)
 outputs/*/seg_2015_2020/

@@ -44,6 +44,9 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
     end
     z         = z_full[p+1:end]
     dates_est = dates_bvar[p+1:end]
+    D_covid, covid_used = covid_dummies(dates_est)   # same dummies as the forecasting BVAR (common.jl)
+    X_var     = hcat(X_var, D_covid)
+    !isempty(covid_used) && println("COVID dummies: ", join(string.(covid_used), ", "))
     k         = size(X_var, 2)
 
     println("\n" * "="^60)
@@ -68,6 +71,7 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
             row = 1 + (L-1)*n + i
             Omega_diag[row, j] = (λ / L^d)^2 * (sigma2_ols[j] / sigma2_ols[i])
         end
+        Omega_diag[1 + n*p + 1 : end, j] .= 100.0 * sigma2_ols[j]   # loose prior on COVID dummies
     end
 
     # Posterior

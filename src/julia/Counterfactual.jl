@@ -507,6 +507,15 @@ year_configs = [
     (cfctl_start=Date(2023,1,1), cfctl_end=Date(2025,12,1), sample="2025", n_hist=12),
 ]
 
+# Optional robustness: IRF_SEGMENT=seg_2015_2022 swaps in subsample IRFs while
+# keeping the 2022-sample BVAR baseline and shock-penalty scale, so only the
+# transmission map changes. Outputs go to outputs/robustness/irf_<segment>/.
+const IRF_SEGMENT = get(ENV, "IRF_SEGMENT", "")
+if !isempty(IRF_SEGMENT)
+    year_configs = filter(yc -> yc.sample == "2022", year_configs)
+    println("IRF_SEGMENT=$(IRF_SEGMENT): IRFs from that segment, baseline from sample 2022")
+end
+
 # Targeting rules (rows in each figure): all include FR007 impact-jump smoothing
 rules = [
     (label="CPI Targeting",       λ_π=1.0, λ_y=0.0, λ_i=1.0, λ_e=0.0),
@@ -529,7 +538,9 @@ for yc in year_configs
     println("="^70)
 
     INTER_DIR = intermediate_dir(yc.sample)
-    MAIN_DIR  = main_results_dir(yc.sample)
+    MAIN_DIR  = isempty(IRF_SEGMENT) ? main_results_dir(yc.sample) :
+                output_dir(joinpath("robustness", "irf_$(IRF_SEGMENT)"))
+    IRF_DIR   = isempty(IRF_SEGMENT) ? INTER_DIR : intermediate_dir(IRF_SEGMENT)
 
     # --- Load BVAR baseline ---
     bvar = deserialize(joinpath(INTER_DIR, "bvar_results.jls"))
@@ -541,8 +552,8 @@ for yc in year_configs
     println("BVAR: $n variables, $(bvar["p"]) lags")
 
     # --- Load IRFs ---
-    narr_data  = deserialize(joinpath(INTER_DIR, "narrative_irf_results.jls"))
-    hfi_data   = deserialize(joinpath(INTER_DIR, "hfi_irf_ratechange.jls"))
+    narr_data  = deserialize(joinpath(IRF_DIR, "narrative_irf_results.jls"))
+    hfi_data   = deserialize(joinpath(IRF_DIR, "hfi_irf_ratechange.jls"))
 
     narr_point = narr_data["irf_point"]
     narr_draws = narr_data["irf_draws"]
@@ -599,7 +610,9 @@ for yc in year_configs
     IP_m = build_two_shock_map(narr_point[:, irf_ip_idx],    hfi_point[:, irf_ip_idx],    fcst_ext, fcst_hor)
 
     # Historical shock series (pp of FR007): s.d. used to scale the shock-size penalty.
-    narr_hist = Float64.(narr_data["shock_series"])
+    # Penalty scale always from the estimation sample, so a segment run changes only the IRFs.
+    narr_hist = Float64.(isempty(IRF_SEGMENT) ? narr_data["shock_series"] :
+        deserialize(joinpath(INTER_DIR, "narrative_irf_results.jls"))["shock_series"])
     _hfi_df = CSV.read(joinpath(DERIVED_DIR, "hfi_core_data.csv"), DataFrame)
     _hfi_df.date = Date.(_hfi_df.date)
     _smp = SAMPLES[findfirst(s -> s.label == yc.sample, SAMPLES)]
@@ -696,7 +709,8 @@ for yc in year_configs
     # A4 diagnostics (robustness outputs only): ease-only solve, CPI-IRF
     # truncation bound, shock-size table, policy-induced effects.
     # =========================================================================
-    ROB_DIR = joinpath(output_dir("main_results"), "a4_diagnostics", yc.sample); mkpath(ROB_DIR)
+    ROB_DIR = isempty(IRF_SEGMENT) ? joinpath(output_dir("main_results"), "a4_diagnostics", yc.sample) : MAIN_DIR
+    mkpath(ROB_DIR)
 
     # (c) Zero the leading horizons where the point CPI IRF is positive (price puzzle).
     lead_pos(v) = (j = findfirst(<=(0.0), v); j === nothing ? length(v) : j - 1)
@@ -1166,7 +1180,7 @@ end
 # 6) SAVE
 # =============================================================================
 
-serialize(joinpath(intermediate_dir("2025"), "counterfactual_results.jls"), Dict(
+isempty(IRF_SEGMENT) && serialize(joinpath(intermediate_dir("2025"), "counterfactual_results.jls"), Dict(
     "results" => all_results,
     "rules"   => [(r.label, r.λ_π, r.λ_y, r.λ_i, r.λ_e) for r in rules],
     "year_configs" => [(yc.cfctl_start, yc.cfctl_end, yc.sample) for yc in year_configs],
