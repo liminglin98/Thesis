@@ -839,7 +839,7 @@ for yc in year_configs
     let rr_main = [rr for rr in rule_results if rr.rule.label != "More CPI Focused"]
         nR = length(rr_main)
         figA = plot(layout=(nR, 3), size=(1500, 380 * nR), margin=5Plots.mm,
-                    plot_title="A4 diagnostics | sample $(yc.sample)")
+                    plot_title="Unrestricted vs. ease-only vs. price puzzle removed | sample $(yc.sample)")
         cols_spec = [
             (k=:pi, base=pi_base, tgt=pi_target, idx=cpi_idx,   title="CPI YoY (%)"),
             (k=:i,  base=i_base,  tgt=nothing,   idx=fr007_idx, title="FR007 (%)"),

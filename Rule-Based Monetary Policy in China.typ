@@ -612,79 +612,81 @@ The CPI forecast merits particular attention. The BVAR projects CPI of approxima
 
 == Counterfactual <sec:counterfactual>
 
-We present counterfactual results for three targeting specifications, ordered from the most to the least comprehensive in terms of the PBoC's objective set. The baseline throughout is FR007 smoothing ($lambda_i = 1$), which penalizes abrupt rate changes and prevents the optimizer from producing implausible rate paths. 
+We report counterfactual results for three targeting rules, from the most to the least comprehensive in terms of the PBoC's objectives. All three include the FR007 smoothing term ($lambda_i = 1$) and the shock-size penalty ($lambda_nu = 1$). As explained in @sec:puzzle-diagnostics, the main object is the policy-induced effect, the counterfactual minus the BVAR baseline, averaged over 2023–2025.
 
-@tab:cf-summary summarizes the policy-induced effects for all three rules under the main specification, the ease-only restriction, and with the price puzzle removed (@sec:puzzle-diagnostics). The 2025-sample counterpart is @tab:cf-summary-2025, and further robustness variants are in @tab:cf-robustness.
+The relevant benchmark is the gap between the GWR target and baseline CPI. Over 2023–2025 the CPI target averages 2.72%, baseline CPI averages 1.63%, and realized CPI averages 0.18%. The 2.5pp shortfall of realized CPI against the target therefore has two parts. The 1.4pp gap between baseline and realized CPI is outside the reach of the counterfactual by construction: the pre-2023 dynamics embedded in the BVAR did not anticipate it. The remaining 1.1pp is the shortfall that would have remained even if the economy had followed the baseline forecast. This is the gap the counterfactual is asked to close.
+
+@tab:cf-summary reports the policy-induced effects for all three rules under the main specification, the ease-only restriction, and with the price puzzle removed. The 2025-sample counterpart is @tab:cf-summary-2025, and further robustness variants are in @tab:cf-robustness.
 
 #include "outputs/main_results/tables/cf_summary_s2022.typ"
 
-=== Full Specification: CPI + GDP + REER
+=== Full Specification: CPI + GDP + REER <sec:cf-full>
 
-The full specification ($lambda_pi = 1, lambda_y = 1, lambda_i = 1, lambda_e = 1$) is the most policy-relevant scenario, as it approximates the PBoC's revealed multi-objective mandate: price stability, output growth, and exchange rate management. Under this specification:
+The full specification ($lambda_pi = lambda_y = lambda_i = lambda_e = 1$) is the closest approximation to the PBoC's multi-objective mandate: price stability, output growth, and exchange-rate stability. Under this rule, rate policy leaves CPI essentially unchanged. The point estimate of the policy-induced CPI effect is −0.06pp, and the posterior median is +0.12pp, with a 68% band of −0.07 to +0.44pp. The posterior probability that the effect closes at least half of the 1.1pp gap is 0.10.
 
-- GDP tracks slightly above the BVAR forecast and realized values.
-- FR007 and the REER largely follow the baseline forecast: FR007 increases relative to the realized path, and the REER appreciates modestly above realized values for some periods. Because the FR007 deviation from the baseline is small, IP is essentially unaffected.
-- CPI rises only slightly above the BVAR forecast, settling around 2% under the 2022 sample, and around 1.3% under the 2025 sample.
+The optimizer does not ease. FR007 lies on average 0.51pp above the baseline forecast, rising by about 0.5pp in January 2023 and reaching about 3.1% by the end of 2025 (@fig:cf-full-2022). The reason is the output objective: baseline GDP growth averages 6.05% over 2023–2025, about 1pp above the 5% target, so the rule tightens to cool output (policy-induced GDP effect −0.71pp). Tightening raises CPI slightly in the short run through the price puzzle and lowers it later, and the two effects roughly cancel. The exchange-rate term limits the tightening: the policy-induced REER appreciation is 0.4pp, against 3.4pp under the CPI + GDP rule.
 
-This is the central finding of the paper. When the counterfactual optimizer is tasked with simultaneously closing the CPI gap, stabilizing GDP near target, and limiting exchange rate volatility, the target shortfall remains large. The implication is not simply that policy makers chose too little easing, but that three forces interact: the exchange-rate objective materially constrains the feasible policy path, conventional short-rate transmission is too weak to close the inflation gap cleanly, and the post-COVID economy may no longer obey the inflation dynamics embedded in the pre-2023 estimation sample. Conditional on the estimated transmission mechanism and the multi-objective loss function, the realized policy path therefore appears closer to the constrained optimum than a simple target-miss narrative would suggest.
+The counterfactual FR007 path also lies above the realized path, which averaged 1.95%. This should not be read as evidence that realized policy was too loose. The rule responds to the baseline's forecast of GDP above target, while realized GDP growth came in at 5.1%, close to target, and realized CPI far below it. Under a wider COVID-dummy window the baseline GDP forecast falls to 4.7% and the tightening disappears (@sec:robustness), while the CPI effect remains small.
 
 #figure(
   image("outputs/main_results/2022/cnfctl_scenario_cpi_plus_gdp_plus_reer_2023_s2022.png", width: 100%),
   caption: [Counterfactual paths under the full specification ($lambda_pi = lambda_y = lambda_i = lambda_e = 1$, CPI + GDP + REER targeting), BVAR estimated through 2022. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
 ) <fig:cf-full-2022>
 
-=== CPI + GDP
+=== Where the CPI Gains Come From: CPI + GDP and CPI Only <sec:cf-narrow>
 
-Relaxing the exchange rate objective ($lambda_e = 0$) while retaining the GDP target reveals the tradeoff structure. GDP now tracks close to target and to realized values, which is consistent with the PBoC's effective prioritization of growth. CPI becomes more smoothed, falling slightly below the GWR target for some periods. The key difference appears in FR007: the counterfactual rate path rises to 3–3.5%, substantially above both the BVAR forecast and realized values. This generates a correspondingly larger REER appreciation and a decline in IP growth from the 5% path to approximately 3%.
+Dropping objectives from the rule produces larger CPI effects, but only by raising the policy rate. Under CPI + GDP targeting ($lambda_e = 0$), the policy-induced CPI effect is +0.52pp (posterior median +0.60pp), and FR007 lies 1.15pp above the baseline. Under CPI-only targeting ($lambda_y = lambda_e = 0$), the effect is +0.73pp (median +0.79pp), with FR007 1.45pp above the baseline (@fig:cf-cpi-gdp-2022, @fig:cf-cpi-only-2022). In both cases the optimizer raises CPI by tightening, exploiting the positive short-run CPI response documented in @sec:irf.
 
-The economic interpretation is straightforward: without the exchange rate constraint, the optimizer exploits the CPI price puzzle, that is higher rates raise CPI through the housing cost channel in the short run, but the cost is borne by the external sector. The fact that removing the FX objective produces such different rate and exchange rate paths underscores the extent to which the exchange rate constraint binds in the full specification.
+The two diagnostics of @sec:puzzle-diagnostics confirm this reading (@fig:cf-puzzle-diagnostics):
+- *Ease-only.* When the rate may not rise above the baseline in months with CPI below target, the CPI + GDP gain disappears (point +0.04pp, median +0.13pp). Under CPI-only targeting a gain of +0.34pp remains, but the FR007 path then stays on the baseline throughout. The gain comes from narrative and HFI shocks of opposite sign (correlation −1.0) that leave FR007 unchanged and exploit the difference between the two IRF sets, not from easing. We therefore do not read it as an effect of monetary easing.
+- *Price puzzle removed.* With the leading positive CPI responses set to zero, the CPI + GDP effect falls to −0.12pp (median +0.01pp). The CPI-only rule now eases, by 0.39pp on average, and raises CPI by +0.13pp (median +0.26pp).
+
+This also clarifies the role of the exchange-rate objective. Under CPI + GDP targeting, the tightening appreciates the REER by 3.4pp relative to the baseline. Adding the exchange-rate term penalizes that appreciation and removes the incentive to raise CPI through the price puzzle. The exchange-rate objective therefore does not block a beneficial easing. It disciplines the optimizer away from a tightening whose CPI benefit rests on the short-run puzzle.
 
 #figure(
   image("outputs/main_results/2022/cnfctl_scenario_cpi_plus_gdp_targeting_2023_s2022.png", width: 100%),
   caption: [Counterfactual paths under CPI + GDP targeting ($lambda_pi = lambda_y = lambda_i = 1, lambda_e = 0$), BVAR estimated through 2022. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
 ) <fig:cf-cpi-gdp-2022>
 
-=== CPI Only
-
-The most restrictive specification ($lambda_y = 0, lambda_e = 0$) targets only CPI deviation from the GWR target, subject to rate smoothing. Here, FR007 needs to be lower than the BVAR forecast (which projects rates above 2.25%) but remains higher than the realized path. GDP overshoots to approximately 7%. The REER appreciates above the baseline. IP remains close to both the forecast and the actual path, as the FR007 deviation from the baseline forecast is relatively small under this specification, the transmission into IP is muted.
-
-This specification isolates the partial-equilibrium effect of CPI targeting: the optimizer generates only a modest deviation from the baseline rate path and keeps CPI somewhat closer to target, but without accounting for the output and exchange-rate consequences. The fact that even pure CPI targeting does not deliver a clean closure of the target gap reinforces the finding from the full specification: the problem is not simply insufficient responsiveness to inflation, but the limited capacity of the estimated rate-transmission mechanism to implement the target in the first place.
-
 #figure(
   image("outputs/main_results/2022/cnfctl_scenario_cpi_targeting_2023_s2022.png", width: 100%),
   caption: [Counterfactual paths under strict CPI targeting ($lambda_pi = lambda_i = 1, lambda_y = lambda_e = 0$), BVAR estimated through 2022. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
 ) <fig:cf-cpi-only-2022>
 
-=== Discussion <sec:cf-discussion>
+=== How Much Could Rate Policy Have Done? <sec:cf-discussion>
 
-The progression from the full specification to the CPI-only case reveals a clear hierarchy of binding constraints. The exchange-rate constraint is the tightest: removing it changes the counterfactual rate path by 1-1.5pp and produces qualitatively different REER dynamics. The GDP constraint is effectively slack as growth was near target in 2023-2025, and the optimizer does not need to trade off CPI against output. The rate-smoothing penalty prevents all specifications from producing implausible rate volatility. Yet even this hierarchy does not exhaust the interpretation of the results: the weak capacity of FR007 movements to deliver target-consistent CPI paths indicates that the policy problem is partly one of impaired transmission, not merely one of objective weighting.
+Taken together, the results give a quantitative bound on what interest-rate policy could have achieved under pre-2023 transmission. Under the full specification, the posterior probability of closing even half of the 1.1pp gap is 0.10, and the 95th percentile of the policy-induced CPI effect is 0.67pp, or 61% of the gap. With the price puzzle removed, no rule closes more than 45% of the gap even at the 95th percentile, and the probability of closing half of it is at most 0.03. Larger effects appear only under rules that are free to tighten, and they rest on the short-run positive CPI response to a tightening.
 
-A post-2023 caveat applies to all three specifications. The BVAR baseline inherits the sample's central tendency, in which inflation averaged well above zero, and therefore forecasts CPI around 1.75% even as realized CPI collapsed. The counterfactual CPI paths are thus computed relative to an already-elevated baseline, which means their levels should be read with caution. Even under the full specification, the counterfactual CPI remains well below the GWR target. The counterfactual FR007 path stays near the BVAR forecast, which is substantially above the realized rate path, implying that the optimizer does not view the realized easing cycle as sufficient to close the CPI gap once exchange-rate and output objectives are internalized. The 2023-2025 inflation undershoot should therefore be read as the joint outcome of constrained policy optimization, weakened rate-based transmission, and a likely post-COVID shift in the inflation process itself.
+Three caveats apply to this reading:
+- *The benchmark is the baseline, not realized data.* Counterfactual CPI levels are computed relative to a baseline that overpredicts realized CPI by 1.4pp, so levels should not be compared with realized inflation. Measured against the 2.5pp gap between the target and realized CPI, the policy-induced effects are smaller still.
+- *The bound is conditional on pre-2023 transmission.* The IRFs are estimated on 2002–2022. Re-estimating them on 2015–2022 gives a similar point estimate but much wider bands (@sec:robustness). The post-2015 data cannot pin down transmission precisely enough to tighten or loosen the bound.
+- *The output objective matters.* The GDP objective is not slack: the tightening under the full specification is driven by the baseline GDP forecast above target.
 
+== Robustness <sec:robustness>
 
-== Robustness
+@tab:cf-robustness reports variants of the counterfactual on the 2022 sample. The main finding, a small CPI effect under the full specification and essentially none once the price puzzle is removed, holds in all of them.
 
-=== Sensitivity to Loss Function Weights
+*Loss-function weights.* Doubling the inflation weight ($lambda_pi = 2$) raises the posterior median of the full-specification CPI effect from +0.12pp to +0.26pp, and the probability of closing half of the gap from 0.10 to 0.19 (@app:sensitivity-lambda). Without the shock-size penalty ($lambda_nu = 0$), the full specification is essentially unchanged (−0.10pp), but the recovered shocks reach 3.7 historical standard deviations. Under CPI-only targeting, removing the penalty yields a near-exact fit of the CPI target with shocks of 12.5 standard deviations, the degenerate solution discussed in @sec:loss.
 
-The results are robust to raising the inflation weight. Doubling $lambda_pi$ from 1 to 2, placing greater emphasis on CPI stabilization relative to output and exchange rate objectives, yields counterfactual CPI and FR007 paths that are qualitatively indistinguishable from the baseline equal-weight specification. The binding constraint remains the exchange rate objective: the counterfactual rate path and the implied REER appreciation are driven by the presence of $lambda_e$, not by the precise value of $lambda_pi$. @fig:cf-lambda-sensitivity reports the full comparison.
+*Identification.* Using only the narrative map or only the HFI map gives full-specification CPI effects of +0.07pp and +0.10pp. Under the narrower rules, the HFI-only solutions produce larger CPI effects (+0.53pp under CPI + GDP, +0.73pp under CPI only), again with FR007 more than 1pp above the baseline.
+
+*Estimation sample.* @fig:cf-scenario-2025 and @tab:cf-summary-2025 report the counterfactual with the BVAR and IRFs estimated through 2025. The baseline CPI forecast is lower (1.10%), so the gap to target widens to 1.63pp. The full-specification CPI effect is +0.09pp (median +0.25pp), with a probability of closing half the gap of 0.07. With the price puzzle removed, that probability is zero under every rule.
+
+*COVID dummies.* Extending the dummies to every month from January 2020 to June 2021 changes the baseline more than the IRFs. Baseline GDP growth over 2023–2025 falls from 6.05% to 4.69%, closer to the realized 5.12%, and baseline CPI falls to 1.42%. The full specification then no longer tightens (FR007 at baseline). Its CPI effect is +0.11pp (median +0.22pp, probability of closing half the 1.31pp gap 0.14). With the price puzzle removed it is +0.04pp (median +0.07pp).
+
+*Post-2015 transmission.* Re-estimating both IRF sets on 2015–2022, with the baseline unchanged, gives a full-specification CPI effect of −0.13pp but a 68% band of −0.13 to +0.60pp. The subsample is short, and the HFI rate-change instrument is weak in it (first-stage F-statistic 4.3). The post-2015 data are therefore uninformative rather than indicative of weaker or stronger transmission.
 
 === CMPI-Based Counterfactuals <sec:cmpi-cf>
 
-As an alternative transmission channel, @fig:cf-cmpi-2022 reports counterfactual paths computed using the Composite Monetary Policy Index (CMPI) shocks from #cite(<MirandaAgrippinoNenovaRey2026>, form: "prose") in place of the joint FR007-based narrative--HFI transmission map. The CMPI aggregates changes across the 7-day reverse repo rate, the 1-year MLF, the 1-year LPR, the reserve requirement ratio, and pre-2015 benchmark rates into a single index, with each instrument converted to a common FR007-equivalent unit. Interpretation requires caution: the transmission maps here are built from CMPI IRFs rather than FR007 IRFs, and a unit CMPI shock does not carry the same policy meaning as a unit FR007 shock; the equal-weighting across instruments is atheoretical. As discussed in @app:cmpi-irfs, the CMPI IRFs remove the initial positive responses of GDP and IP and shorten the CPI price puzzle relative to the FR007-based IRFs. Even so, the counterfactual CPI and FR007 paths are qualitatively similar to the FR007-based baseline, providing broad support for the robustness of the main findings. Differences in the magnitude of counterfactual FR007 deviations likely reflect the amplified IP response documented in the CMPI IRFs.
-
-#figure(
-  image("outputs/main_results/2022/cnfctl_cmpi_scenario_2023_s2022.png", width: 100%),
-  caption: [Counterfactual paths using CMPI shocks as the transmission input (rows: CPI targeting, CPI + GDP, CPI + GDP + REER), BVAR estimated through 2022. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
-) <fig:cf-cmpi-2022>
+As a diagnostic for the price puzzle, we also compute the counterfactual with transmission maps built from CMPI-identified IRFs, which show a shorter CPI puzzle and no initial positive responses of GDP and IP (@app:cmpi-irfs). The results are reported in @app:cf-cmpi. Under the full specification the CMPI-based CPI effect is −0.18pp, in line with the FR007-based results. Under CPI-only targeting it is +0.53pp, obtained with a modest easing in CMPI units, although the implied FR007 change is slightly positive (+0.11pp). Because a unit CMPI shock does not carry the same meaning as a unit FR007 shock, we treat these results as supporting evidence on the role of the price puzzle rather than as a co-equal specification.
 
 === Full-Sample Estimation <sec:full-sample>
 
- @fig:cf-scenario-2025 reports counterfactual paths for all three targeting specifications using the BVAR and IRFs estimated through the full sample (2002-2025) rather than through 2022. The primary difference from the main specification lies in the baseline forecast: the 2025-sample BVAR projects CPI of approximately 1% (versus ~1.75% with the 2022 sample), reflecting the realized disinflation that the 2022 model could not anticipate. The IRFs are qualitatively similar across sample endpoints, so the estimated transmission mechanism is broadly stable. Under the full specification (CPI + GDP + REER), counterfactual CPI settles around 1.3%, narrowing but not eliminating the gap relative to the GWR target. The qualitative interpretation is preserved: the inflation shortfall cannot be reduced to a simple failure of discretionary optimization, because even after incorporating the post-2022 data the counterfactual still reflects a binding exchange-rate tradeoff and limited inflation leverage from rate policy. The 2025-sample results mitigate, but do not remove, the structural-break concern.
-
 #figure(
   image("outputs/main_results/2025/cnfctl_scenario_2023_s2025.png", width: 100%),
-  caption: [Counterfactual paths under all three targeting specifications (rows: CPI targeting, CPI + GDP, CPI + GDP + REER), BVAR estimated through 2025. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
+  caption: [Counterfactual paths under all three targeting specifications (rows: CPI targeting, CPI + GDP, CPI + GDP + REER), BVAR and IRFs estimated through 2025. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
 ) <fig:cf-scenario-2025>
+
 
 = Discussion and Limitations <sec:discussion>
 
@@ -1256,13 +1258,27 @@ See @fig:cf-scenario-2025 in @sec:full-sample. For reference, @fig:cf-cmpi-2025 
 
 === Robustness to Replacing Monthly GDP with IVA
 
-=== CMPI-Based Counterfactual
+=== Price-Puzzle Diagnostics <app:cf-puzzle>
 
-See @fig:cf-cmpi-2022 in @sec:cmpi-cf for the main CMPI-based counterfactual (2022-sample BVAR) and @fig:cf-cmpi-2025 above for the 2025-sample version.
+@fig:cf-puzzle-diagnostics compares, for each targeting rule, the unrestricted counterfactual with the ease-only solution and the solution with the price puzzle removed (@sec:puzzle-diagnostics). Under CPI + GDP and CPI-only targeting, the unrestricted CPI gains come with an FR007 path well above the baseline, and they disappear or shrink sharply under both restrictions. Under the full specification, all three CPI paths lie close to the baseline.
+
+#figure(
+  image("outputs/main_results/a4_diagnostics/2022/a4_diagnostics_s2022.png", width: 100%),
+  caption: [Unrestricted, ease-only and price-puzzle-removed counterfactuals, BVAR and IRFs estimated through 2022. Rows: CPI targeting, CPI + GDP, CPI + GDP + REER. Shaded band: 68% posterior interval of the ease-only solution. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
+) <fig:cf-puzzle-diagnostics>
+
+=== CMPI-Based Counterfactual <app:cf-cmpi>
+
+@fig:cf-cmpi-2022 reports counterfactual paths computed with CMPI-identified IRFs in place of the joint FR007-based narrative–HFI transmission map, using the same loss weights, smoothing term and shock-size penalty. @fig:cf-cmpi-2025 above gives the 2025-sample version. Interpretation requires caution: a unit CMPI shock does not carry the same policy meaning as a unit FR007 shock, and the weighting of instruments in the index is atheoretical. In the 2022 sample, the policy-induced CPI effect is +0.53pp under CPI-only targeting, −0.18pp under CPI + GDP, and −0.18pp under the full specification.
+
+#figure(
+  image("outputs/main_results/2022/cnfctl_cmpi_scenario_2023_s2022.png", width: 100%),
+  caption: [Counterfactual paths using CMPI shocks as the transmission input (rows: CPI targeting, CPI + GDP, CPI + GDP + REER), BVAR estimated through 2022. Shaded band: 68% posterior interval. Dashed: BVAR baseline forecast. Dotted red: GWR target.],
+) <fig:cf-cmpi-2022>
 
 === Sensitivity to Loss Function Weights <app:sensitivity-lambda>
 
-@fig:cf-lambda-sensitivity reports counterfactual paths under the full specification ($lambda_pi = lambda_y = lambda_i = lambda_e = 1$, top row) against a more inflation-focused variant ($lambda_pi = 2, lambda_y = lambda_i = lambda_e = 1$, bottom row), both using the BVAR estimated through 2022. Doubling the inflation weight shifts the loss function toward tighter CPI stabilization, but the counterfactual CPI and FR007 paths are qualitatively indistinguishable from the baseline. The exchange rate objective remains the binding constraint in both specifications: the key features of the counterfactual, namely a rate path above realized FR007 and the associated REER appreciation, are preserved. This confirms that the main results are not sensitive to the precise value of $lambda_pi$ within a plausible range.
+@fig:cf-lambda-sensitivity compares the full specification ($lambda_pi = lambda_y = lambda_i = lambda_e = 1$, top row) with a more inflation-focused variant ($lambda_pi = 2$, bottom row), both on the 2022 sample. Doubling the inflation weight moderately raises the policy-induced CPI effect: the point estimate moves from −0.06pp to +0.02pp, the posterior median from +0.12pp to +0.26pp, and the probability of closing half of the CPI gap from 0.10 to 0.19 (@tab:cf-robustness). The rate path is similar in both cases, about 0.5pp above the baseline, because the output objective still calls for tightening. The main conclusion is therefore not sensitive to the inflation weight within this range.
 
 #figure(
   image("outputs/main_results/2022/cnfctl_scenario_compare_focus_2023_s2022.png", width: 100%),
