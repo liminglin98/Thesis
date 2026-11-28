@@ -93,7 +93,7 @@
   May 2026
 
   #v(0.5em)
-  #link("https://github.com/liminglin98/Thesis/blob/reorganized/Rule-Based%20Monetary%20Policy%20in%20China.pdf")[\[Click here for latest version\]]
+  #link("https://github.com/liminglin98/Thesis/blob/main/Rule-Based%20Monetary%20Policy%20in%20China.pdf")[\[Click here for latest version\]]
 ]
 
 #v(2em)
