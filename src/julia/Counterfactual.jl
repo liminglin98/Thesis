@@ -344,7 +344,7 @@ function save_rule_figure(method::String, sample::String, rule_label::String,
                           pi_cf, y_cf, i_cf, e_cf, ip_cf,
                           out_dir)
     blue  = RGB(0.45, 0.62, 0.70)
-    fig = plot(layout=(1, 5), size=(2200, 420), margin=5Plots.mm,
+    fig = plot(layout=(2, 3), size=(1500, 820), margin=5Plots.mm, plot_titlevspan=0.06,
         plot_title="$(uppercase(method)) | $(rule_label) | sample $(sample)")
 
     all_plot_dates = vcat(hist_dates, actual_dates_window)
@@ -368,6 +368,7 @@ function save_rule_figure(method::String, sample::String, rule_label::String,
         hline!(fig[sp], [0], color=:gray, ls=:dot, alpha=0.3, label="")
         title!(fig[sp], cv.ctitle)
     end
+    plot!(fig[6], framestyle=:none, grid=false, legend=false)
 
     fpath = joinpath(out_dir, "cnfctl_$(method)_$(rule_slug(rule_label))_s$(sample).png")
     savefig(fig, fpath)
@@ -970,7 +971,8 @@ for yc in year_configs
     for rr in main_rule_results
         rule = rr.rule
         rule_slug = replace(lowercase(rule.label), " " => "_", "+" => "plus")
-        fig_r = plot(layout=(1, n_cols), size=(2200, 300), margin=6Plots.mm,
+        # 2 x 3 grid (CPI, GDP, FR007 / REER, IP, blank) so panels stay legible in the paper.
+        fig_r = plot(layout=(2, 3), size=(1500, 820), margin=6Plots.mm, plot_titlevspan=0.06,
             plot_title="$(rule.label) — Counterfactual from $(cfctl_year), sample $(yc.sample)")
         for (c, cv) in enumerate(col_vars)
             plot!(fig_r[c], all_plot_dates, all_plot_data[:, cv.idx],
@@ -1006,6 +1008,7 @@ for yc in year_configs
             end
             title!(fig_r[c], cv.col_title)
         end
+        plot!(fig_r[6], framestyle=:none, grid=false, legend=false)
         fname_r = "cnfctl_scenario_$(rule_slug)_$(cfctl_year)_s$(yc.sample).png"
         savefig(fig_r, joinpath(MAIN_DIR, fname_r))
         println("  Saved: $fname_r")

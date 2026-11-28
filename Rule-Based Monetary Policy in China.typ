@@ -724,10 +724,11 @@ These considerations do not invalidate the counterfactual but they qualify the i
 
 == Extensions <sec:extensions>
 
-Four extensions follow directly from these limitations.
+Five extensions follow directly from these limitations.
 + *A realized-anchored counterfactual.* Re-solving the loss with realized paths in place of the BVAR baseline gives the conditional, ex-post counterfactual in the sense of MW2023. It keeps the non-policy shocks that actually hit the economy, at the cost of assuming that the PBoC foresaw them, and would answer directly whether realized policy was too loose or too tight given realized conditions.
-+ *The source of the price puzzle.* MANR attribute the puzzle to the weight of housing-related costs in the CPI. Two further mechanisms are worth testing. A tightening may raise rents by pushing households from buying toward renting; the CPI rent sub-item would show this. Or, if owner-occupied housing is measured by a cost method that includes mortgage interest, the residence index should show a January repricing step after 2020, when floating-rate mortgages became linked to the LPR. A weight-free check is to re-estimate the IRFs with consumer-goods CPI, which excludes housing services.
++ *The source of the price puzzle.* MANR attribute the puzzle to the weight of housing-related costs in the CPI. Two further mechanisms are worth testing. A tightening may raise rents by pushing households from buying toward renting; the CPI rent sub-item would show this. Or, if owner-occupied housing is measured by a cost method that includes mortgage interest, the residence index should show a January repricing step after 2020, when floating-rate mortgages became linked to the LPR. Distinguishing these requires documentation of how the NBS measures owner-occupied housing over 2003–2025 (rental equivalence or a cost method), which is not published. A weight-free check is to re-estimate the IRFs with consumer-goods CPI, which excludes housing services.
 + *COVID-era observations.* Instead of monthly dummies, the volatility of the residuals during the pandemic months could be estimated, following #cite(<LenzaPrimiceri2022>, form: "prose"), which downweights those months without discarding them.
++ *Output measure.* Monthly GDP is interpolated from quarterly data (@app:monthly-gdp). Replacing it with industrial value added, an observed monthly series, in both the baseline BVAR and the loss function would show whether the results depend on the interpolation.
 + *Post-2015 transmission.* A longer post-2015 sample, or intraday data that strengthen the HFI instrument, would allow the counterfactual to be based on transmission in the current operating framework.
 
 = Conclusion <sec:conclusion>
