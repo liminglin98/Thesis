@@ -356,10 +356,13 @@ _Mid-month contamination._ PBoC policy announcements, particularly MLF operation
 
 The impulse responses used to populate the transmission maps ($Pi$ matrices) are estimated via two Bayesian SVARs with instrumental-variable identification. The narrative shock residuals $hat(epsilon)_t^"MP"$ serve as the external instrument for the FR007 equation in one estimation, while the monthly-aggregated HFI series serves as the external instrument in the other. The resulting two IRF sets jointly define the baseline policy-transmission map used in the counterfactual exercise.
 
+Both IRF VARs contain the five variables whose responses enter the counterfactual: monthly real GDP growth, CPI inflation, FR007, REER year-on-year growth, and industrial value added growth. Each has 6 lags and a Minnesota prior with overall tightness $lambda = 0.2$. Responses are normalized to a 1pp increase in FR007 on impact and computed to a horizon of 48 months, with 5,000 posterior draws per identification scheme. The IRF VARs are smaller than the 7-variable BVAR used for the baseline forecast (@sec:baseline), but they include the same monthly COVID dummies (January–April 2020 and January–March 2021), each with a loose prior. Each dummy absorbs its month's residual, so these months do not inform the estimated dynamics or the identification of the policy shock. They still enter as lags for the following months.
+The two VARs serve different purposes. The baseline VAR has to forecast the economy, so it includes M2 and U.S. industrial production as additional predictors. The IRF VARs only have to deliver the causal responses of the variables that enter the loss.
+
 Both identification schemes yield a positive short-run CPI response to contractionary monetary policy shocks. We return to its interpretation below.
 
 
-== Baseline Economic Forecast
+== Baseline Economic Forecast <sec:baseline>
 
 The baseline forecast is constructed from a 7-variable Bayesian VAR with 6 lags estimated at monthly frequency. The variables are: monthly real GDP (constructed via Stock and Watson 2010 interpolation), CPI year-on-year, FR007, M2 year-on-year growth, RMB REER year-on-year, US industrial production year-on-year, and industrial value added year-on-year. The estimation sample runs from 2002 to 2022 for the primary specification, with a 2002-2025 sample used as a robustness check. COVID dummies are included in all specifications.
 
@@ -368,7 +371,7 @@ The estimated monthly BVAR is:
 
 $ y_t = c + sum_(ell = 1)^6 A_ell y_(t - ell) + sum_(k = 1)^7 d_k D_t^("covid", k) + u_t, $
 
-where $D_t^("covid", k)$ are monthly dummies for January--April 2020 and January--March 2021. The 2021 dummies absorb the base effect of the 2020 lockdown on year-on-year growth rates (industrial production grew 35% year-on-year in January--February 2021). We use a Minnesota-type prior following #cite(<GiannoneLenzaPrimiceri2015>, form: "prose"), as adopted by MANR (2026). The Minnesota prior addresses parameter proliferation, with 7 variables, 6 lags, a constant and seven COVID dummies, the system has 50 regressors per equation, by shrinking coefficients toward a random-walk prior (own first lag = 1, all other coefficients = 0), with tightness declining harmonically in the lag order. This is the standard motivation for Bayesian shrinkage in richly parameterized macro VARs.
+where $D_t^("covid", k)$ are monthly dummies for January--April 2020 and January--March 2021. The 2021 dummies absorb the base effect of the 2020 lockdown on year-on-year growth rates (industrial production grew 35% year-on-year in January--February 2021). As a robustness check, we extend the dummies to every month from January 2020 to June 2021, in both the baseline BVAR and the IRF VARs (@tab:cf-robustness). We use a Minnesota-type prior following #cite(<GiannoneLenzaPrimiceri2015>, form: "prose"), as adopted by MANR (2026). The Minnesota prior addresses parameter proliferation, with 7 variables, 6 lags, a constant and seven COVID dummies, the system has 50 regressors per equation, by shrinking coefficients toward a random-walk prior (own first lag = 1, all other coefficients = 0), with tightness declining harmonically in the lag order. This is the standard motivation for Bayesian shrinkage in richly parameterized macro VARs.
 
 CMW (2026) use the language of the Wold representation to establish the theoretical validity of the counterfactual (Proposition 1). In practice, the computational object is simply the iterated BVAR forecast, which is equivalent to the Wold representation under invertibility. Since the counterfactual projection begins after 2020, the COVID dummies are zero over the forecast horizon. The baseline projection at horizon $h$ from date $t^*$ is therefore:
 
@@ -380,7 +383,14 @@ with $H = 120$ months (10 years).
 
 === Setup
 
-The counterfactual combines three objects from the preceding sections: baseline forecast paths $pi^"base", y^"base", i^"base"$ over a $T$-month horizon; transmission maps $Pi_pi, Pi_y, Pi_i$ linking both narrative and HFI shocks to each variable (constructed as Toeplitz matrices from the estimated IRFs); and policy targets $pi^*, y^*$ from the Government Work Report.
+The counterfactual combines three objects from the preceding sections:
+- baseline forecast paths $pi^"base", y^"base", i^"base"$;
+- transmission maps $Pi_pi, Pi_y, Pi_i, Pi_e$ linking both narrative and HFI shocks to each variable, constructed as Toeplitz matrices from the estimated IRFs;
+- policy targets $pi^*, y^*$ from the Government Work Report.
+
+Each year's CPI and GDP targets apply from March, when the GWR is announced. The previous year's targets apply in January and February.
+
+The counterfactual window is January 2023 to December 2025, so $T = 36$, and policy shocks can occur on each of these $T$ dates. The loss is evaluated over the window plus $P = 12$ further months, with no shocks in those months. Without this post-window, shocks in the last months of the window would be nearly free, since most of their effects fall outside the evaluation period, and the optimizer would load them up at the end of 2025. Targets in the post-window are held at their 2025 values. The IRF horizon of 48 months covers the full $T + P$ evaluation period, so no response is truncated.
 
 We solve for one stacked shock vector,
 
@@ -399,21 +409,36 @@ Each transmission map horizontally concatenates two lower-triangular Toeplitz bl
 
 $ Pi_pi = [Pi_pi^N | Pi_pi^H], quad Pi_pi tilde(nu) = Pi_pi^N tilde(nu)^N + Pi_pi^H tilde(nu)^H, $
 
-with the same construction for output, FR007, and the exchange rate. Thus each $Pi$ matrix is $T times 2T$: within each block, the $(t, s)$ entry gives the response at horizon $t - s$ to a unit shock at date $s$.
+with the same construction for output, FR007, and the exchange rate. Thus each $Pi$ matrix is $(T + P) times 2T$: within each block, the $(t, s)$ entry gives the response at horizon $t - s$ to a unit shock at date $s$, for $s <= T$ and $t <= T + P$. All paths and effects are reported for the $T$ window months only.
 
 === Loss Function <sec:loss>
 
 The shock sequence is chosen to minimize:
 
-$ cal(L)(tilde(nu)) = lambda_pi abs(tilde(pi) - pi^*)^2 + lambda_y abs(tilde(y) - y^*)^2 + lambda_i abs(Delta tilde(i))^2 + lambda_e abs(Pi_e tilde(nu))^2 $
+$ cal(L)(tilde(nu)) = lambda_pi abs(tilde(pi) - pi^*)^2 + lambda_y abs(tilde(y) - y^*)^2 + lambda_i abs(Delta tilde(i))^2 + lambda_e abs(Pi_e tilde(nu))^2 + lambda_nu abs(Sigma^(-1) tilde(nu))^2 $
 
-The four terms penalize: (i) CPI deviation from the GWR inflation target; (ii) GDP deviation from the GWR growth target; (iii) abrupt changes in FR007 (interest-rate smoothing); and (iv) policy-induced exchange rate instability, measured as the deviation of REER year-on-year growth from its baseline path that the policy shocks themselves generate, $Pi_e tilde(nu)$. Movements of the REER already present in the baseline forecast are not penalized: they reflect shocks that occurred before the counterfactual window, such as the 2022 depreciation, which policy chosen from 2023 onward cannot undo. The weights $lambda_pi, lambda_y, lambda_i, lambda_e$ define the targeting rule. Following CMW (2026), the discount factor is set to 1. This formulation is algebraically equivalent to the rule-satisfaction minimization in Caravello et al. (2026), up to a sign convention on the shock vector.
+where the first four norms run over the $T + P$ evaluation months. The terms penalize:
++ CPI deviation from the GWR inflation target;
++ GDP deviation from the GWR growth target;
++ abrupt changes in FR007 (interest-rate smoothing);
++ policy-induced exchange-rate instability;
++ the size of the policy shocks.
+
+The exchange-rate term (4) measures instability as the deviation of REER year-on-year growth from its baseline path that the policy shocks themselves generate, $Pi_e tilde(nu)$. Movements of the REER already present in the baseline forecast are not penalized. They reflect shocks that occurred before the counterfactual window, such as the 2022 depreciation, which policy chosen from 2023 onward cannot undo.
+
+In the shock-size term (5), $Sigma = "diag"(sigma_N bold(1)_T, sigma_H bold(1)_T)$ scales each shock by the historical standard deviation of its series. Over 2002–2022, $sigma_N = 0.49$pp for the narrative residual and $sigma_H = 0.56$pp for the non-zero monthly HFI shocks. With $lambda_nu = 1$, a one-standard-deviation shock costs as much as a 1pp CPI miss in a single month.
+
+The shock-size term matters because the two transmission maps differ. Without it, the optimizer can combine large narrative and HFI shocks of opposite sign, so that it exploits the _difference_ between the two IRF sets as if it were an additional policy instrument. In the CPI-only rule, this yields a near-exact fit of the CPI target, with the two shock series almost perfectly negatively correlated and peak shocks more than ten times their historical standard deviation. The penalty rules this out and keeps the recovered shocks within the range of historical policy surprises. That range is the one in which the within-regime interpretation of @sec:assumptions applies. Results without the penalty are reported as a robustness check.
+
+The weights $lambda_pi, lambda_y, lambda_i, lambda_e$ define the targeting rule. Following CMW (2026), the discount factor is set to 1. Without the shock-size term, this formulation is algebraically equivalent to the rule-satisfaction minimization in Caravello et al. (2026), up to a sign convention on the shock vector. The shock-size term adds a ridge-type regularization on top of it.
 
 We consider three targeting rules:
 
 1. *CPI only*: $lambda_pi = 1, lambda_y = 0, lambda_i = 1, lambda_e = 0$
 2. *CPI + GDP*: $lambda_pi = 1, lambda_y = 1, lambda_i = 1, lambda_e = 0$
 3. *CPI + GDP + REER*: $lambda_pi = 1, lambda_y = 1, lambda_i = 1, lambda_e = 1$
+
+All three set $lambda_nu = 1$. The third rule is the closest approximation to the PBoC's multi-objective mandate, and we refer to it as the full specification. A variant with a doubled inflation weight ($lambda_pi = 2$) is reported as a robustness check.
 
 === Solution
 
@@ -428,7 +453,8 @@ $ A_"stack" =
     sqrt(lambda_pi) Pi_pi;
     sqrt(lambda_y) Pi_y;
     sqrt(lambda_i) D Pi_i;
-    sqrt(lambda_e) Pi_e
+    sqrt(lambda_e) Pi_e;
+    sqrt(lambda_nu) Sigma^(-1)
   ),
   quad
   b_"stack" =
@@ -436,6 +462,7 @@ $ A_"stack" =
     sqrt(lambda_pi) (pi^* - pi^"base");
     sqrt(lambda_y) (y^* - y^"base");
     sqrt(lambda_i) (d_"anchor" - D i^"base");
+    0;
     0
   ). $
 
@@ -443,7 +470,7 @@ Here $D$ is the anchored first-difference operator for FR007, with $d_"anchor" =
 
 $ cal(L)(tilde(nu)) = abs(A_"stack" tilde(nu) - b_"stack")^2, $
 
-so minimizing the original policy objective is exactly equivalent to solving one ordinary least-squares problem. Because each transmission map has $2T$ columns, $A_"stack"$ operates on the same joint $2T$-vector of narrative and HFI shock choices. The Julia implementation follows this stacked-system construction directly.
+so minimizing the original policy objective is exactly equivalent to solving one ordinary least-squares problem. Because each transmission map has $2T$ columns, $A_"stack"$ operates on the same joint $2T$-vector of narrative and HFI shock choices. The first four blocks have $T + P$ rows each, and the shock-size block has $2T$ rows, so the system is overdetermined and has a unique solution. The Julia implementation follows this stacked-system construction directly.
 
 For a three-month horizon, the inflation transmission map has the schematic form
 
@@ -479,6 +506,20 @@ $ Pi_pi =
   ). $
 
 Multiplication by the joint shock vector therefore adds the narrative-shock contribution and the HFI-shock contribution month by month, while preserving the lag structure implied by each IRF sequence.
+
+=== Reported Effects, Inference, and Price-Puzzle Diagnostics <sec:puzzle-diagnostics>
+
+*Policy-induced effects.* The baseline BVAR overpredicts realized CPI after 2022 (@sec:baseline-forecast). As a result, counterfactual CPI _levels_ cannot be compared with realized CPI. The main object we report is therefore the policy-induced effect: the counterfactual minus the baseline, $Delta pi = Pi_pi tilde(nu)$, and likewise for the other variables, averaged over 2023–2025. We compare it with the gap between the GWR target and baseline CPI, which is the part of the target miss that the counterfactual is asked to close. Throughout, the baseline is anchored on the BVAR forecast, as in CMW (2026), and not on realized data.
+
+*Posterior bands.* To account for uncertainty in the transmission maps, we pair the $k$-th posterior draw of the narrative IRFs with the $k$-th draw of the HFI IRFs. We rebuild the maps from each pair and re-solve the counterfactual, holding the baseline forecast fixed. For each targeting rule, this gives a posterior distribution of the window-average effect $Delta pi$. We report its median and 68% band, together with the posterior probability that $Delta pi$ closes at least half of the CPI gap. The bands reflect uncertainty about transmission only, not uncertainty about the baseline.
+
+*Ease-only restriction.* Both IRF sets show a positive short-run CPI response to a tightening (@sec:irf). An unrestricted optimizer can therefore raise CPI by _raising_ the policy rate. To show how much of each counterfactual relies on this, we re-solve the problem with a one-sided constraint: in every month in which baseline CPI is below target, the policy-induced FR007 deviation must be non-positive,
+$ (Pi_i tilde(nu))_t <= 0 quad "for all" t "with" pi_t^"base" < pi_t^*. $
+In months with baseline CPI at or above target, the rate is unrestricted in either direction. The condition is set on baseline CPI rather than counterfactual CPI, so the constraint set is fixed and the problem remains a convex quadratic program, which we solve with OSQP. "Easing" is measured relative to the baseline FR007 forecast. The constraint applies to the combined FR007 path, so the two shock series can still have opposite signs as long as their combined effect on FR007 is non-positive.
+
+*Price puzzle removed.* As a bound that does not depend on the source of the price puzzle, we set the CPI response to zero over the leading horizons in which the point-estimate CPI IRF is positive, and re-solve. In the 2002–2022 sample these are the first 15 months for the narrative IRF and the first 17 months for the HFI IRF. Later horizons are left unchanged. The same horizons are zeroed in every posterior draw. Only the CPI response is modified; the GDP, FR007, and REER responses are unchanged. Suppose the short-run increase in CPI after a tightening is not a genuine policy effect, for instance because it reflects measurement of housing costs. Then the puzzle-removed counterfactual measures what the remaining rate transmission can deliver.
+
+*Single-identification variants.* Finally, we solve each rule using only the narrative map, $Pi^N$, or only the HFI map, $Pi^H$. This shows how much the joint solution depends on combining the two identification schemes.
 
 = Data Construction <sec:data>
 
@@ -551,7 +592,7 @@ The convergence of medium-run responses across two independent identification st
 Subsample estimation compares the benchmark-rate era (2002–2015) with the FR007-corridor era before the counterfactual window (2015–2022). The point estimates remain qualitatively similar across regimes, but the later estimates have substantially wider confidence bands because the shorter post-2015 window leaves less effective information for a 6-lag monthly specification. For that reason, the full-sample estimation remains the preferred baseline for precision, while the subsample evidence serves as a robustness check on whether the transmission patterns used for the 2023–2025 counterfactual are also visible in the modern operating regime. The narrative subsample figures appear in @fig:narrative-irfs-seg-2002-2015 and @fig:narrative-irfs-seg-2015-2022; the HFI counterparts appear in @fig:hfi-irfs-seg-2002-2015 and @fig:hfi-irfs-seg-2015-2022.
 
 
-== Baseline Forecast
+== Baseline Forecast <sec:baseline-forecast>
 
 The counterfactual requires a no-policy-change baseline, the BVAR's iterated forecast from the end of the estimation sample. We estimate the BVAR through 2022 and generate recursive forecasts for 2023-2025.
 
@@ -572,6 +613,10 @@ The CPI forecast merits particular attention. The BVAR projects CPI of approxima
 == Counterfactual <sec:counterfactual>
 
 We present counterfactual results for three targeting specifications, ordered from the most to the least comprehensive in terms of the PBoC's objective set. The baseline throughout is FR007 smoothing ($lambda_i = 1$), which penalizes abrupt rate changes and prevents the optimizer from producing implausible rate paths. 
+
+@tab:cf-summary summarizes the policy-induced effects for all three rules under the main specification, the ease-only restriction, and with the price puzzle removed (@sec:puzzle-diagnostics). The 2025-sample counterpart is @tab:cf-summary-2025, and further robustness variants are in @tab:cf-robustness.
+
+#include "outputs/main_results/tables/cf_summary_s2022.typ"
 
 === Full Specification: CPI + GDP + REER
 
@@ -1183,6 +1228,12 @@ Figure A.X plots the BVAR residuals for each equation over the estimation sample
 #set figure(numbering: n => numbering("A.1", 6, n))
 
 == Counterfactual: Supplementary Results
+
+=== Summary Tables: 2025 Sample and Robustness Variants <app:cf-tables>
+
+#include "outputs/main_results/tables/cf_summary_s2025.typ"
+
+#include "outputs/main_results/tables/cf_robustness_s2022.typ"
 
 === Full-Sample Estimation (2025 Sample)
 
