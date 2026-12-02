@@ -735,7 +735,7 @@ Five extensions follow directly from these limitations.
 
 This paper asks how much of the gap between Chinese inflation and the Government Work Report targets during the 2023--2025 disinflationary episode interest-rate policy could have closed, had the PBoC followed explicit targeting rules tied to those benchmarks. Using the empirics-only framework of CMW (2026), we combine a BVAR baseline projection with a joint transmission map constructed from narrative FR007 shocks and high-frequency FR007 surprises, and recover the policy-shock sequence that best implements alternative targeting objectives.
 
-Under a rule that reflects the PBoC's multiple objectives, rate policy would have raised average 2023--2025 CPI by about 0.1pp (posterior median 0.12pp; 68% band −0.07 to +0.44pp), against a 1.1pp gap between the target and the baseline forecast. The posterior probability of closing even half of that gap is about 0.10. Narrower rules raise CPI by more only by raising the policy rate, exploiting the short-run positive response of CPI to a tightening. When the rate may not rise above the baseline, or when this price puzzle is removed from the impulse responses, no rule closes more than about 45% of the gap, even at the 95th percentile of the posterior. These magnitudes are conditional on pre-2023 transmission, since the post-2015 data are too short to estimate it precisely. They are also measured against a baseline that already overpredicts realized inflation by about 1.4pp, so the shortfall relative to realized inflation is larger still.
+Under a rule that reflects the PBoC's multiple objectives, rate policy would have raised average 2023--2025 CPI by about 0.1pp (posterior median 0.12pp; 68% band −0.07 to +0.44pp), against a 1.1pp gap between the target and the baseline forecast. The posterior probability of closing even half of that gap is about 0.10. Narrower rules raise CPI by more only by raising the policy rate, exploiting the short-run positive response of CPI to a tightening. When this price puzzle is removed from the impulse responses, no rule closes more than about 45% of the gap, even at the 95th percentile of the posterior. These magnitudes are conditional on pre-2023 transmission, since the post-2015 data are too short to estimate it precisely. They are also measured against a baseline that already overpredicts realized inflation by about 1.4pp, so the shortfall relative to realized inflation is larger still.
 
 Taken together, these results point to the limited reach of the interest-rate channel rather than to the size of the easing. Future work should therefore ask less whether larger rate cuts could have matched the GWR target, and more why the mapping from interest rates to consumer prices in China is so weak, and in the short run perverse. Natural starting points are the treatment of housing costs in the CPI and a counterfactual anchored on realized rather than forecast conditions (@sec:extensions).
 
@@ -765,8 +765,10 @@ We adopt the #cite(<StockWatson2010>, form: "prose") distribution method, which 
 
 _Monthly indicators used for distribution:_
 
+#[
+  #set par(justify: false, first-line-indent: 0em, leading: 0.6em)
 #table(
-  columns: 4,
+  columns: (1.1fr, 1.8fr, 2.1fr, 0.6fr),
   align: (left, left, left, left),
   table.header(
     [*Component*],
@@ -780,11 +782,11 @@ _Monthly indicators used for distribution:_
   [NBS],
   [Investment],
   [Urban fixed asset investment (城镇固定资产投资)],
-  [Backward-extended using overall FAI growth rate for pre-availability period. Captures local government capital spending, partially offsetting the central-only fiscal expenditure series below.],
+  [Backward-extended using overall FAI growth rate for pre-availability period. May partially capture off-budget local investment missing from the fiscal expenditure series below.],
   [NBS],
   [Government spending],
-  [Central government fiscal expenditure (全国政府财政支出)],
-  [Excludes local government expenditure and transfer payments],
+  [National government fiscal expenditure, central and local (国家财政支出，不含债务还本)],
+  [On-budget spending only; excludes off-budget spending, notably through local government financing vehicles],
   [NBS],
   [Net exports],
   [Merchandise trade balance (exports − imports)],
@@ -795,6 +797,7 @@ _Monthly indicators used for distribution:_
   [Used to deflate constructed nominal monthly GDP to real terms],
   [NBS]
 )
+]
 
 The implementation proceeds in six steps. First, all inputs are seasonally adjusted, because the Stock--Watson distribution is applied to seasonally adjusted series. Quarterly GDP is adjusted with quarter-specific factors from a centered four-quarter moving-average decomposition; monthly indicators are adjusted with month-specific factors from centered twelve-month moving averages, using an additive correction for series that can take negative values, such as the trade balance.
 
