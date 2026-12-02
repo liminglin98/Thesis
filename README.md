@@ -1,6 +1,4 @@
-# Rule-Based Monetary Policy in China
-
-**A semi-structural counterfactual analysis of the 2023–2025 disinflation**
+# Rule-Based Monetary Policy in China: An Empirics-Only Counterfactual Analysis
 
 Liming Lin · Master's thesis, Sciences Po, 2026 · [📄 Read the paper (PDF)](Rule-Based%20Monetary%20Policy%20in%20China.pdf) · [Slides](thesis_slides.pdf)
 
@@ -106,7 +104,7 @@ This is a revised version (November 2026) of the master's thesis submitted in Ma
 ```bibtex
 @mastersthesis{Lin2026RuleBased,
   author = {Lin, Liming},
-  title  = {Rule-Based Monetary Policy in China: A Semi-Structural Counterfactual Analysis},
+  title  = {Rule-Based Monetary Policy in China: An Empirics-Only Counterfactual Analysis},
   school = {Sciences Po},
   year   = {2026}
 }
