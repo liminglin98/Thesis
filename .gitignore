@@ -1,3 +1,17 @@
+# Top level: publish only the files listed here; folders follow the rules below
+/*
+!/*/
+!/.gitignore
+!/LICENSE
+!/README.md
+!/Rule-Based Monetary Policy in China.pdf
+!/Rule-Based Monetary Policy in China.typ
+!/reference.bib
+!/thesis_slides.pdf
+
+# Editor settings
+/.typstify/
+
 # Derived data (regenerable via: python src/python/run_all.py)
 Data/raw/cache/
 

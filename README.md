@@ -38,7 +38,7 @@ The last term penalizes large shocks, so that the solver cannot use the differen
 ```text
 .
 ├── Rule-Based Monetary Policy in China.typ / .pdf   # Paper (Typst source + compiled PDF)
-├── thesis_slides.tex / .pdf                          # Defense slides (Beamer)
+├── thesis_slides.pdf                                 # Slides
 ├── reference.bib
 ├── Data/
 │   ├── raw/        # Public source data (NBS, FRED, BIS, FRBSF CCAT, PBoC); licensed files excluded
