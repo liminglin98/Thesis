@@ -5,6 +5,7 @@ Reads  outputs/main_results/a4_diagnostics/{2022,2025}/a4_{policy_effects,effect
 Writes outputs/main_results/tables/cf_summary_s2022.typ   (main text)
        outputs/main_results/tables/cf_summary_s2025.typ   (appendix)
        outputs/main_results/tables/cf_robustness_s2022.typ (appendix)
+       outputs/main_results/tables/cf_penalty.typ (robustness section)
 
 All effects are policy-induced (counterfactual minus BVAR baseline), averaged over 2023-01..2025-12.
 """
@@ -51,7 +52,7 @@ def load_sample(d, s):
 def max_sigma(z):
     if not z:
         return "–"
-    return num(max(float(z["narr_maxabs_over_hist_sd"]), float(z["hfi_maxabs_over_hist_sd_nonzero"])), 1, sign=False)
+    return num(max(float(z["narr_maxabs_over_sd"]), float(z["hfi_maxabs_over_sd"])), 1, sign=False)
 
 
 def band_cells(b):
@@ -93,7 +94,7 @@ def summary_table(s, label, caption_extra=""):
     {body},
     table.hline(),
   ),
-  caption: [Policy-induced effects, 2023–2025 averages (pp), BVAR and IRFs estimated on {sample_txt}. $Delta$ is the counterfactual minus the BVAR baseline. $Delta$CPI, $Delta$FR007 and $Delta$GDP are from the point-estimate solve; the median and 68% band re-solve the counterfactual for each of the paired IRF posterior draws. The CPI gap (GWR target minus baseline CPI) is {gap:.2f}pp; $P_(1\\/2)$ is the posterior probability that $Delta$CPI closes at least half of it. *Main*: unrestricted solve. *Ease-only*: policy-induced FR007 deviation $<= 0$ in months with baseline CPI below target. *No puzzle*: leading positive horizons of the CPI IRFs set to zero. Last column: largest recovered shock relative to the historical standard deviation of its series.{RULE_NOTE}{caption_extra}],
+  caption: [Policy-induced effects, 2023–2025 averages (pp), BVAR and IRFs estimated on {sample_txt}. $Delta$ is the counterfactual minus the BVAR baseline. $Delta$CPI, $Delta$FR007 and $Delta$GDP are from the point-estimate solve, with one narrative and one HFI shock dated January 2023; the median and 68% band re-solve the counterfactual for each of the paired IRF posterior draws. The CPI gap (GWR target minus baseline CPI) is {gap:.2f}pp; $P_(1\\/2)$ is the posterior probability that $Delta$CPI closes at least half of it. *Main*: unrestricted solve. *Ease-only*: policy-induced FR007 deviation $<= 0$ in months with baseline CPI below target. *No puzzle*: leading positive horizons of the CPI IRFs set to zero. Last column: largest recovered shock relative to the standard deviation of that identified shock (@sec:loss).{RULE_NOTE}{caption_extra}],
 )<{label}>]
 }}
 """
@@ -102,15 +103,15 @@ def summary_table(s, label, caption_extra=""):
 def robustness_table():
     eff, bands, size = load_sample(A4 / "2022", "2022")
     variants = [
-        ("lambda_nu_0.0", "$lambda_nu = 0$"),
+        ("lambda_nu_1.0", "Penalty"),
         ("narr_only", "Narr. only"),
         ("hfi_only", "HFI only"),
     ]
     rows = []
     for rule, rlab in RULES:
         for spec, vlab in variants:
-            e, z = eff[(rule, spec)], size.get((rule, spec))
-            rows.append([rlab, vlab, num(e["d_cpi"]), "–", "–", "–", num(e["d_fr007"]), num(e["d_gdp"]), max_sigma(z)])
+            e, b, z = eff[(rule, spec)], bands.get((rule, spec)), size.get((rule, spec))
+            rows.append([rlab, vlab, num(e["d_cpi"]), *band_cells(b), num(e["d_fr007"]), num(e["d_gdp"]), max_sigma(z)])
     # lambda_pi = 2 (full mandate with doubled inflation weight)
     rule = "More CPI Focused"
     e, b, z = eff[(rule, "unrestricted")], bands.get((rule, "unrestricted")), size.get((rule, "unrestricted"))
@@ -153,8 +154,45 @@ def robustness_table():
     {body},
     table.hline(),
   ),
-  caption: [Robustness of the policy-induced effects, 2023–2025 averages (pp), 2002–2022 BVAR baseline. Columns as in @tab:cf-summary; posterior bands are reported only where computed. $lambda_nu = 0$: no shock-size penalty. *Narr. only* / *HFI only*: a single identification scheme. *2015–22 IRFs*: narrative and HFI IRFs re-estimated on 2015–2022, with the baseline and shock-penalty scale unchanged. *Wide*: one COVID dummy per month from January 2020 to June 2021 in both the baseline BVAR and the IRF VARs. This changes the baseline itself, so the CPI gap becomes {wide_gap}pp.{RULE_NOTE}],
+  caption: [Robustness of the policy-induced effects, 2023–2025 averages (pp), 2002–2022 BVAR baseline. Columns as in @tab:cf-summary; posterior bands are reported only where computed. *Penalty*: adds the shock-size penalty with $lambda_nu = 1$. *Narr. only* / *HFI only*: a single identification scheme. *2015–22 IRFs*: narrative and HFI IRFs re-estimated on 2015–2022, with the baseline unchanged. *Wide*: one COVID dummy per month from January 2020 to June 2021 in both the baseline BVAR and the IRF VARs. This changes the baseline itself, so the CPI gap becomes {wide_gap}pp.{RULE_NOTE}],
 )<tab:cf-robustness>]
+}}
+"""
+
+
+def penalty_table():
+    """Main solve against the shock-size-penalty variants, both estimation samples."""
+    variants = [("unrestricted", "0 (main)"), ("lambda_nu_0.1", "0.1"), ("lambda_nu_1.0", "1")]
+    rows = []
+    for s, slab in (("2022", "2002–2022"), ("2025", "2002–2025")):
+        eff, bands, size = load_sample(A4 / s, s)
+        rows.append(f"table.cell(colspan: 8)[_Sample {slab}_]")
+        for rule, rlab in RULES:
+            for spec, lam in variants:
+                e, b, z = eff[(rule, spec)], bands.get((rule, spec)), size.get((rule, spec))
+                cells = [rlab, lam, num(e["d_cpi"]), *band_cells(b), num(e["d_fr007"]), max_sigma(z)]
+                rows.append(", ".join(f"[{c}]" for c in cells))
+    body = ",\n    ".join(rows)
+    return f"""#{{
+  set text(size: 8pt)
+  set par(justify: false)
+  [#figure(
+  table(
+    columns: (7.2em, 5.5em, auto, auto, 8.2em, auto, auto, auto),
+    align: (left, left, right, right, center, right, right, right),
+    column-gutter: 0em,
+    stroke: none,
+    table.hline(),
+    table.header(
+      [*Rule*], [*$lambda_nu$*], [*$Delta$CPI*], [*Median*], [*68% band*], [*$P_(1\\/2)$*],
+      [*$Delta$FR007*], [*$max |tilde(nu)| \\/ sigma$*],
+    ),
+    table.hline(stroke: 0.5pt),
+    {body},
+    table.hline(),
+  ),
+  caption: [The shock-size penalty: policy-induced effects, 2023–2025 averages (pp). Columns as in @tab:cf-summary; posterior bands are not computed for $lambda_nu = 0.1$.{RULE_NOTE}],
+)<tab:cf-penalty>]
 }}
 """
 
@@ -164,4 +202,5 @@ if __name__ == "__main__":
     (OUT / "cf_summary_s2022.typ").write_text(summary_table("2022", "tab:cf-summary"))
     (OUT / "cf_summary_s2025.typ").write_text(summary_table("2025", "tab:cf-summary-2025"))
     (OUT / "cf_robustness_s2022.typ").write_text(robustness_table())
+    (OUT / "cf_penalty.typ").write_text(penalty_table())
     print("Wrote", *sorted(p.name for p in OUT.glob("*.typ")))

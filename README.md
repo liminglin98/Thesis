@@ -4,7 +4,7 @@ Liming Lin · Master's thesis, Sciences Po, 2026 · [📄 Read the paper (PDF)](
 
 ## Abstract
 
-Since 2023, Chinese CPI inflation has hovered near zero, persistently undershooting the targets set in the annual Government Work Report (GWR). This paper applies the empirics-only counterfactual framework of Caravello, McKay and Wolf (2026) to measure how much of that shortfall interest-rate policy could have closed had the People's Bank of China followed an explicit targeting rule over 2023–2025. Two sets of impulse responses to shocks to the 7-day interbank repo fixing rate (FR007), one identified from a narrative policy-rule residual and one from high-frequency surprises on policy announcement dates, are combined with a Bayesian VAR baseline projection to recover the policy-shock sequence that best implements alternative targeting rules. Under a rule that reflects the PBoC's multiple objectives (inflation, output, and exchange-rate stability), rate policy would have raised average CPI by about 0.1pp (posterior median; 68% band −0.1 to +0.4pp), against a 1.1pp gap between the target and the baseline forecast. The posterior probability of closing even half of that gap is about 10%. Narrower rules deliver larger gains only by raising the policy rate, exploiting a short-run positive response of CPI to monetary tightening. An ease-only restriction and a bound that removes this price puzzle eliminate much of these gains: without the puzzle, no rule closes more than about 45% of the gap, even at the 95th percentile of the posterior.
+Since 2023, Chinese CPI inflation has hovered near zero, persistently undershooting the targets set in the annual Government Work Report (GWR). This paper applies the sufficient-statistics approach of McKay and Wolf (2023) and Caravello, McKay and Wolf (2026) to measure how much of that shortfall interest-rate policy could have closed had the People's Bank of China followed an explicit targeting rule over 2023–2025. Two sets of impulse responses to shocks to the 7-day interbank repo fixing rate (FR007), one identified from a narrative policy-rule residual and one from high-frequency surprises on policy announcement dates, are combined with a Bayesian VAR baseline projection. The two shocks, both dated January 2023, are chosen to approximate alternative targeting rules as closely as possible. Under a rule that reflects the PBoC's multiple objectives (inflation, output, and exchange-rate stability), rate policy would have raised average CPI by about 0.1pp (posterior median; 68% band −0.01 to +0.34pp), against a 1.1pp gap between the target and the baseline forecast. The posterior probability of closing even half of that gap is about 5%. Narrower rules deliver larger gains only with policy shocks far outside historical experience, either a sharp tightening that exploits a short-run positive response of CPI or large offsetting shocks. With this price puzzle removed, no rule closes half of the gap, even at the 95th percentile of the posterior.
 
 **Keywords:** monetary policy, counterfactuals, China, inflation targeting, sufficient statistics · **JEL:** E52, E58, E31
 
@@ -12,26 +12,26 @@ Since 2023, Chinese CPI inflation has hovered near zero, persistently undershoot
 
 Effects are policy-induced (counterfactual minus baseline), averaged over 2023–2025.
 
-- **Full specification (CPI, GDP and exchange rate):** CPI rises by 0.12pp at the posterior median (68% band −0.07 to +0.44pp), against a 1.1pp gap between the GWR target and the baseline forecast. The posterior probability of closing even half of that gap is about 0.10.
-- **Narrower rules (CPI only, CPI + GDP):** CPI rises by 0.5–0.7pp, but only because the policy rate goes *up* by 1.1–1.5pp, exploiting a short-run positive response of CPI to a tightening (price puzzle).
-- **Price-puzzle diagnostics:** an ease-only restriction and removing the positive CPI response eliminate much of those gains. Without the puzzle, no rule closes more than about 45% of the gap, even at the 95th percentile.
+- **Full specification (CPI, GDP and exchange rate):** CPI rises by 0.10pp at the posterior median (68% band −0.01 to +0.34pp), against a 1.1pp gap between the GWR target and the baseline forecast. The posterior probability of closing even half of that gap is about 0.05.
+- **Narrower rules:** the posterior median is 0.29pp (CPI + GDP) and 0.68pp (CPI only), but the shocks required are 5.6 and 25 historical standard deviations, so these are not credible as policy.
+- **Price-puzzle diagnostics:** under an ease-only restriction the median effect is zero. With the positive short-run CPI response removed, no rule closes half of the gap, even at the 95th percentile.
 
 How to read these numbers:
 - They are conditional on pre-2023 transmission.
 - The baseline forecast already overpredicts realized CPI inflation by about 1.4pp, a shortfall the counterfactual cannot reach by construction.
-- The full specification raises FR007 by about 0.5pp because the baseline overpredicts GDP growth relative to the target. This is not evidence that realized policy was too loose.
+- The full specification raises FR007 by about 0.6pp in January 2023, fading afterwards, because the baseline overpredicts GDP growth relative to the target. This is not evidence that realized policy was too loose.
 
 ## Method in one picture
 
 ```text
  BVAR baseline forecast  ─┐
  (7 vars, Minnesota prior)│
-                          ├─►  min_ν  λπ‖π̃−π*‖² + λy‖ỹ−y*‖² + λi‖Δĩ‖² + λe‖Πe ν‖² + λν‖Σ⁻¹ν‖²
- Narrative FR007 IRFs ────┤        with  x̃ = x_base + Πx ν   (x = π, y, i, e)
- HFI FR007 IRFs ──────────┘        →  counterfactual paths under GWR-target rules
+                          ├─►  min_ν  λπ‖π̃−π*‖² + λy‖ỹ−y*‖² + λi‖Δĩ‖² + λe‖Πe ν‖²
+ Narrative FR007 IRF ─────┤        with  x̃ = x_base + Πx ν   (x = π, y, i, e),  ν = (ν_N, ν_H)
+ HFI FR007 IRF ───────────┘        →  counterfactual paths under GWR-target rules
 ```
 
-The last term penalizes large shocks, so that the solver cannot use the difference between the narrative and HFI responses as an extra instrument. The exchange-rate term penalizes only policy-induced movements of the real effective exchange rate. The loss is evaluated over 2023–2025 plus twelve further months.
+The two policy shocks are dated at the forecast date, January 2023, as in McKay–Wolf and Caravello–McKay–Wolf. A variant that penalizes shock size is reported as a robustness check. The exchange-rate term penalizes only policy-induced movements of the real effective exchange rate. The loss is evaluated over 2023–2025 plus twelve further months.
 
 ## Repository structure
 
@@ -97,7 +97,7 @@ Users with Wind access can export these series under the same file names. The ma
 
 ## Version
 
-This is a revised version (November 2026) of the master's thesis submitted in May 2026. Among other changes, it adds a shock-size penalty, a twelve-month post-window with 48-month impulse responses, and the price-puzzle diagnostics, so its results differ from the submitted version.
+This is a revised version (December 2026) of the master's thesis submitted in May 2026. Among other changes, it dates the policy shocks at the forecast date, adds a twelve-month post-window with 48-month impulse responses, and the price-puzzle diagnostics, so its results differ from the submitted version.
 
 ## Citation
 

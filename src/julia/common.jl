@@ -140,6 +140,15 @@ function iv_identify(U::Matrix{Float64}, z::Vector{Float64},
     return b_rel, F_stat, gamma_hat
 end
 
+# --- Size of the identified shock ---
+# s.d. of the structural shock in the units of the IRFs (1 = +1pp of the policy variable on
+# impact), b = impact vector from iv_identify, U = VAR residuals. Assumes invertibility:
+# var(shock) = 1 / (b' inv(Sigma_u) b). The instrument's own s.d. is in different units.
+function unit_shock_sd(U::AbstractMatrix, b::AbstractVector)
+    S = Symmetric(U' * U / size(U, 1))
+    return 1 / sqrt(b' * (S \ b))
+end
+
 # --- Robust Cholesky ---
 
 function safe_cholesky(A::AbstractMatrix{<:Real}; jitter0::Float64 = 1e-10, max_tries::Int = 8)

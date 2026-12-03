@@ -353,7 +353,9 @@ println(@sprintf("Valid posterior draws:        %d / %d", valid_draws, n_draws))
 # Save
 serialize(joinpath(INTER_DIR, "narrative_irf_results.jls"), Dict(
     "irf_point" => irf, "irf_draws" => irf_draws, "H" => H,
-    "shock_series" => z, "shock_dates" => dates_est))
+    "shock_series" => z, "shock_dates" => dates_est,
+    "shock_sd" => unit_shock_sd(U_post, b_point)))
+println(@sprintf("Identified shock s.d. (pp): %.3f", unit_shock_sd(U_post, b_point)))
 
 println("Results saved to $(joinpath(INTER_DIR, "narrative_irf_results.jls"))")
 

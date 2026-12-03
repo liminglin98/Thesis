@@ -174,7 +174,8 @@ function run_hfi_bvar(df::DataFrame, instrument_sym::Symbol;
             irf_90_lo=irf_90_lo, irf_90_hi=irf_90_hi,
             irf_draws=irf_draws,
             F_stat=F_stat, valid_draws=valid_draws,
-            B_post=B_post, V_post=V_post, Y_dep=Y_dep, X_var=X_var, z_aligned=z)
+            B_post=B_post, V_post=V_post, Y_dep=Y_dep, X_var=X_var, z_aligned=z,
+            shock_sd=unit_shock_sd(U_post, b_point))
 end
 
 ##
@@ -399,7 +400,9 @@ println(@sprintf("%-30s  %10d  %10d", "Valid posterior draws",
 serialize(joinpath(INTER_DIR, "hfi_irf_ratechange.jls"), Dict(
     "irf_point" => res_policy_change.irf,
     "irf_draws" => res_policy_change.irf_draws,
-    "H" => H))
+    "H" => H,
+    "shock_sd" => res_policy_change.shock_sd))
+println(@sprintf("Identified shock s.d. (pp): %.3f", res_policy_change.shock_sd))
 println("Results saved to $(joinpath(INTER_DIR, "hfi_irf_ratechange.jls"))")
 
 end  # for s in SAMPLES
